@@ -57,7 +57,10 @@ internal object LocalFileLinks {
                     File(filesDir, "home/" + name.removePrefix("/data/data/com.termux/files/home/"))
                 name.startsWith("/tmp/") -> {
                     val relative = name.removePrefix("/tmp/")
-                    guestOutput("termux/tmp", relative) ?: guestOutput(guestRoots[2], relative) ?: continue
+                    guestOutput("termux/tmp", relative)
+                        ?: guestOutput(guestRoots[2], relative)
+                        ?: File(name).takeIf { runCatching { it.canonicalFile.startsWith(base) }.getOrDefault(false) }
+                        ?: continue
                 }
                 File(name).isAbsolute -> File(name)
                 else -> File(workspace, name)
