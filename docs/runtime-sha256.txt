@@ -1,0 +1,10 @@
+bfc249a54d1aedbc69319c4d5b40324be6da3a6b19362c0bc2cf487a8b46e9d9  android/app/src/main/assets/termux-bootstrap-aarch64.zip
+a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2  android/app/src/main/assets/ubuntu-arm64.tgz
+4a0adcfe0d3d92d9e94718af1bac64ffba32507daaa14fe5f2b134a42d44137d  android/app/src/main/jniLibs/arm64-v8a/libagy.so
+84475798e07c8174dbbfaec70a827fdb02f19ffa69a589380c13e7507fd0e731  android/app/src/main/jniLibs/arm64-v8a/libandroid-shmem.so
+a1f2c60fca73aaab34ec7eac0644bc6906cea684e185ee6ca93fa7f31ef262ad  android/app/src/main/jniLibs/arm64-v8a/libdevice_ctl.so
+ecad8df0b00f1f48ef4050d31ae8cf7dcfbf5ac51242e66dabe9a7537176e428  android/app/src/main/jniLibs/arm64-v8a/libproot.so
+1da54355333cca3fb6ee10e3b82a24df24fb230c99241ce83809bf9e240609b5  android/app/src/main/jniLibs/arm64-v8a/libproot_loader.so
+742b438c4d09e276985a61d44164c9de207b6d8cc268f3018cb3001961bcb309  android/app/src/main/jniLibs/arm64-v8a/libtalloc.so
+a774d9ebc4765f382f2ef3c2ed9ab439f87b96485276e39fa2ad4e8c4d663de6  android/app/src/main/jniLibs/arm64-v8a/libtermux_sh.so
+f369706e2c872043abf1f070e051507dda92c415e9d769bfc38e79955cc9a3e9  android/app/src/main/jniLibs/arm64-v8a/libxdg_open.so

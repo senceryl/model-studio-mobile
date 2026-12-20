@@ -1,0 +1,90 @@
+<p align="center">
+  <img src="../assets/model-studio-logo.png" alt="Model Studio Logo" width="128" />
+</p>
+
+# Model Studio · Android ARM64
+
+**6.7.1** · [English](../README.md) · **Türkçe** · [简体中文](README.zh.md)
+
+## İlk kullanım
+
+Uygulama ilk açılışta dar, dengeli ve geniş erişim seçeneklerini sunar. Geniş erişim önceden seçilidir. Seçiminizi onayladıktan sonra çalışma alanı açılır. Uygulama desteklenen cihaz dilini seçer. Diğer dillerde İngilizce açılır. İlk ekrandan veya Ayarlar bölümünden Türkçe, İngilizce ve basitleştirilmiş Çince arasında geçiş yapabilirsiniz. Dosya içerikleri, eski sohbetler ve sağlayıcı yanıtları özgün dilinde kalır.
+
+**Yalnızca güvendiğiniz projeleri açın.** Geniş erişimde Antigravity düzenlemeleri ve araçları otomatik kabul edebilir, internete ve proje dışına erişebilir. Codex PRoot içinde tam erişimle, Claude izinleri atlayarak, OpenCode ise `build --auto` ile başlar. Yeni ekip odalarında otomatik görev devri açıktır. Ekip, proje dosyalarına değişiklikleri onayınızla uygular. Ücretli API ve uzaktan erişim ayrıca etkinleştirilir. Güvenlik ayrıntıları için [SECURITY.md](../SECURITY.md) dosyasına bakın.
+
+Önceden kaydedilen seçimler korunur. Mevcut kurulumlarda **Ayarlar → Çalışma modları → Erişim profili seç** seçeneğiyle bu ayarlara geçebilirsiniz. Sağlayıcı kısıtlamaları ve Android izinleri geçerlidir.
+
+**PC ile ADB izni** isteğe bağlıdır. Güvendiğiniz PC’de Android Platform Tools ve cihazda USB hata ayıklama gerekir. İlk ekrandan komutları kopyalayın, hedef cihazı doğrulayın ve bilgisayarda çalıştırın. Uygulama güvenli ayarları değiştirme ve tanılama bilgilerini okuma izinlerini denetler. Ekran kontrolü (`device-ctl`) için ayrıca Root veya Shizuku gerekir.
+
+**Model Studio** (`com.modelstudio.mobile`), harici masaüstü sunucusu veya ayrı bir Termux kurulumu gerektirmeden doğrudan **ARM64 Android** cihaz üzerinde çalışan çoklu sağlayıcılı mobil yapay zekâ kodlama IDE'sidir. **OpenAI Codex**, **Anthropic Claude**, **Google Antigravity**, **OpenCode** ve **Ortak Ekip** modlarını tek ortak arayüzde birleştirir.
+
+## OpenCode, Efor Seçimi ve Sürüm Geçmişi
+
+Üst çubuktaki hızlı sağlayıcı penceresinden, **Ajanlar → Limitler** ekranından veya **Ajanlar → Bağlantılar → OpenCode** bölümünden **OpenCode CLI** / **OpenCode API** geçişi yapabilir; Codex, Claude ve Antigravity ile birebir aynı genişletilebilir model kartlarından model ve efor seviyesini (`Otomatik`, `None`, `Minimal`, `Low`, `Medium`, `High`, `XHigh`, `Max`) seçip varsayılan ajan olarak kaydedebilirsiniz.
+
+- `/opencode` aynı sohbette OpenCode’a geçer. `/opencode-cli` etkileşimli terminali açar.
+- API bağlantısı OpenCode anahtarı ve desteklenen Chat Completions modellerinden birini gerektirir. Anahtar Android Keystore ile korunur. Ekipte API kullanımı ayrıca birim fiyatlar ve harcama izni gerektirir.
+- Dar profilde `plan`, dengeli profilde `build`, geniş profilde `build --auto` kullanılır. Etkileşimli terminal kendi onaylarını yönetir.
+- Ortak Ekip sekmesinde ana ajanı ve yardımcıları seçin. Örnek istek olarak `/teamwork OpenCode model=opencode/deepseek-v4.1-flash-free effort=high ile seçili dosyaları incele` yazabilirsiniz. Desteklenmeyen efor açıkça bildirilir.
+- Kesilen görevden sonra aynı sohbette yeni mesaj gönderin veya ekip panosundan eksik adımları sürdürün.
+- `/changelog` kurulu sürümü ve derleme numarasını otomatik gösterir. Uygulamayı güncelledikçe bu cihazda açılan sürümler listeye eklenir.
+
+## Öne Çıkan Özellikler
+
+- **Birleşik Çoklu Sağlayıcı IDE:** Üst çubuktan veya `/codex`, `/claude`, `/agy`, `/opencode`, `/team` komutlarıyla anında sağlayıcı değiştirme; zorunlu başlangıç girişi olmadan doğrudan açılış.
+- **Birleşik Model & Efor Seçici:** Antigravity, Codex, Claude ve OpenCode için aynı genişletilebilir model kartı, model bazlı akıl yürütme eforları, canlı 5 saatlik/haftalık kota görünümü ve `Varsayılan Ajan Yap` desteği.
+- **Ortak Ekip & Canlı Ajan Ofisi:** Bağlı ajanlar aynı proje bağlamı, görev devri, satır bazlı birleştirme/geri alma ve bütçe sınırı altında birlikte çalışır; hem ana ajan hem alt ajanlar aktif yetkileri kapsamında canlı araçları (`device-ctl`, `browser-ctl`, kabuk) kullanabilir.
+- **Uygulama İçi Yan Ekran Tarayıcı (`browser-ctl`):** Sohbet yanında bölünmüş WebView önizlemesi; desteklenen yerel CLI ve ekip oturumları `browser-ctl` ile sayfayı açıp inceleyebilir.
+- **Android Cihaz Kontrolü (`device-ctl`):** Root veya Shizuku yetkisi aktifken tüm yerel CLI ajanları (`Antigravity`, `Codex`, `Claude`, `OpenCode`) tekli sohbette ve Ortak Ekip içinde ekran görüntüsü, UI ağacı, dokunma/kaydırma ve yetkili kabuk komutları çalıştırabilir.
+- **Gömülü Çalışma Ortamı:** APK içinde gömülü Ubuntu 24.04.5 ARM64 (PRoot), Termux Bionic kabuğu, SHA-512 doğrulamalı CLI kurulumu, Git, MCP, sesli dikte ve PIN korumalı LAN/Web uzaktan kontrol.
+
+## Çalışma Modları
+
+**Ayarlar → Çalışma modları** bölümünde her sağlayıcının seçimini ayrı yapabilirsiniz. Hızlı ayarlar ve `/mode` aynı seçenekleri kullanır. Komut etkin sağlayıcıya uygulanır. API bağlantılarında yerel araç modu kapalıdır.
+
+| Sağlayıcı | Seçenekler | Etkisi |
+| --- | --- | --- |
+| Antigravity | Otomatik, Standart, Düzenleme, Planlama | Oturumun desteklediği çalışma biçimini seçer. Otomatik kullanılamıyorsa mevcut mod korunur. |
+| Codex | Salt okunur, Proje yazma, Tam erişim (PRoot) | Dosya ve kabuk erişiminin kapsamını belirler. Otomatik yetki yükseltme yapılmaz. |
+| Claude | Standart, Düzenleme, Planlama, İzinleri atla | Claude CLI araç izinlerini belirler. İzinleri atlamak ayrı ve geniş yetkili bir seçimdir. |
+| OpenCode | Otomatik, Düzenleme, Planlama | `build --auto`, `build` veya `plan` ajanı ile çalışma yetkisini belirler. |
+| Ortak Ekip | Kapalı, Kontrollü, Onaylı, Otomatik | Projedeki alt görev dağıtımını yönetir. Ana ajan çalışmaya devam eder. |
+
+## Ekler ve Sınırlar
+
+- Mesaj başına en fazla 8 dosya ve 4 fotoğraf seçilebilir (fotoğrafların uzun kenarı en fazla 1536 piksele küçültülür).
+- Ekipte paylaşılan metinlerin ve belge önizlemelerinin toplamı 64 KB, API sohbetinde 128 KB ile sınırlıdır.
+- ZIP arşivleri dosya adları ve metin örnekleri; DOCX, XLSX, PPTX, ODT, ODS ve ODP kısmi metin önizlemesi paylaşır. PDF sayfaları ve fotoğraflar toplam dört görsel alanını paylaşır (ekip belleğinde en fazla 18 MB).
+
+## Uyumluluk
+
+- Android `minSdk 26` / `arm64-v8a` cihazlar tam yerel CLI ve terminal desteğine sahiptir.
+- x86_64 ortamlarda yerel ARM64 ikilileri yerine OpenAI / Anthropic / OpenCode API bağlantıları kullanılabilir.
+
+## Derleme
+
+JDK 17, Android SDK 36, Build Tools 36.0.0 ve depodaki Gradle Wrapper gerekir. SDK yolunu `ANDROID_HOME` ile belirtin:
+
+```sh
+cd android
+sh gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+Windows PowerShell üzerinde:
+
+```powershell
+Set-Location android
+java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :app:testDebugUnitTest :app:assembleDebug
+```
+
+GitHub kaynak paketi üçüncü taraf çalışma ortamlarını içermez. Yerel CLI ve terminal için [çalışma zamanı dosyalarını](RUNTIMES.md) ayrıca hazırlayın. Ubuntu arşivi yoksa ona bağlı açma testi atlanır. Debug sürümü ayrı bir uygulama kimliğiyle kurulur.
+
+İmzalı derleme için `AGY_KEYSTORE_FILE`, `AGY_KEYSTORE_PASS`, `AGY_KEY_ALIAS` ve `AGY_KEY_PASS` ortam değişkenlerini veya yerel `android/signing.properties` dosyasını kullanın. Anahtarı, parolaları, APK’yı veya cihaz günlüklerini depoya eklemeyin.
+
+## Kaynak Paketi
+
+Python 3.11 ile proje kökünde `python scripts/prepare-github.py` çalıştırın. Araç, seçili kaynakları ve belgeleri denetleyip `Model-Studio-source.zip` dosyasına yazar.
+
+---
+
+by Sencer Yalçıner

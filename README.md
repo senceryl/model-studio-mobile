@@ -1,0 +1,116 @@
+<p align="center">
+  <img src="assets/model-studio-logo.png" alt="Model Studio Logo" width="128" />
+</p>
+
+<h1 align="center">Model Studio · Android ARM64</h1>
+
+<p align="center">
+  <strong>On-device multi-provider AI coding IDE for Android</strong><br/>
+  OpenAI Codex · Anthropic Claude · Google Antigravity · OpenCode · Multi-Agent Team
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/Platform-Android%20ARM64%20(minSdk%2026)-3DDC84?logo=android&logoColor=white" alt="Android ARM64" />
+  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose%20%2B%20Material%203-4285F4" alt="Jetpack Compose" />
+  <img src="https://img.shields.io/badge/Version-6.7.1-informational" alt="Version 6.7.1" />
+</p>
+
+<p align="center">
+  <strong>English</strong> · <a href="docs/README.tr.md">Türkçe</a> · <a href="docs/README.zh.md">简体中文</a>
+</p>
+
+---
+
+**Model Studio** (`com.modelstudio.mobile`) is a standalone **Jetpack Compose + Material 3** mobile AI coding IDE that runs directly on **ARM64 Android** devices — with no external desktop bridge or separate Termux installation required. It unifies **OpenAI Codex**, **Anthropic Claude**, **Google Antigravity**, **OpenCode**, and **Multi-Agent Team** workflows inside a single native mobile workspace.
+
+## Key Features
+
+- **Unified Multi-Provider IDE:** Switch seamlessly between **Codex**, **Claude**, **Antigravity**, **OpenCode**, and **Team** from the top bar or via `/codex`, `/claude`, `/agy`, `/opencode`, and `/team` — with no mandatory login gate at startup.
+- **Unified Model & Reasoning Effort Picker:** Expandable `ProviderGroupedModelCard` UI across all four providers (Antigravity, Codex, Claude, and OpenCode) with per-model reasoning effort tiers (`None`, `Minimal`, `Low`, `Medium`, `High`, `XHigh`, `Max`), image-support indicators, live 5-hour/weekly quota cards, and one-tap **Set as Default Agent**.
+- **Multi-Agent Team & Live Agent Office:** Coordinate a Lead Agent with internal Sub-Agents (`LEADER → SUBAGENT → SYNTHESIS`) over shared project context, task dependencies, inter-agent notes, isolated workspaces, line-level diff merge with undo, and strict USD API budget caps.
+- **In-App Split-Screen Browser (`browser-ctl`):** Built-in WebView preview pane alongside chat. Local CLI sessions (including Team agents) can load URLs, run JS, inspect DOM text, click/type elements, capture viewport screenshots, and read console logs via `browser-ctl`.
+- **Android Device Control (`device-ctl`):** Backed by active Android **Root (`su`)** or **Shizuku ADB** permissions (auto-detected after initial grant), allowing both single-agent and Multi-Agent Team CLI sessions (`Antigravity`, `Codex`, `Claude`, `OpenCode`) to run `device-ctl status`, `screenshot`, `ui-tree`, `tap`, `swipe`, `text`, `key`, `exec`, and `install`.
+- **Embedded Linux Environment:** App-private Termux Bionic shell and Ubuntu 24.04.5 ARM64 (PRoot), SHA-512 verified CLI installer, Git status/diff viewer, MCP server management, voice dictation, and PIN-protected LAN/Web remote control.
+- **Multilingual UI:** Native **English**, **Turkish**, and **Simplified Chinese** interface selectable on first launch or in Settings.
+
+## First Launch & Security Model
+
+At first launch, choose between **Limited**, **Balanced**, and **Broad** access profiles (Broad is preselected). Your choice is applied after confirmation and preserved across upgrades. You can change access profiles or per-provider working modes at any time in **Settings → Working modes**.
+
+> **Only open trusted projects.** In Broad access, Antigravity can auto-approve edits/tools and access the internet and non-workspace paths; Codex runs with full PRoot access; Claude bypasses permission prompts; OpenCode runs with `build --auto`; and new Team rooms enable automatic task delegation. File proposals from Team mode still require your confirmation before modifying project files. Paid API budgets and remote access are disabled by default and enabled separately. See [SECURITY.md](SECURITY.md) for details.
+
+**Optional PC ADB Setup:** Requires a trusted computer with Android Platform Tools and USB debugging enabled. Verify the connected device with `adb devices`, then run the two displayed `pm grant` commands to grant `WRITE_SECURE_SETTINGS` and `DUMP`. Full screen/input automation via `device-ctl` requires **Root** or **Shizuku**.
+
+## Working Modes
+
+Each provider's working mode is configured independently in **Settings → Working modes**, the quick provider sheet, or via `/mode`:
+
+| Provider | Modes | Behavior |
+| --- | --- | --- |
+| **Antigravity** | `auto`, `default`, `accept-edits`, `plan` | Selects the session mode supported by ACP. If `auto` is unavailable, the current mode is kept. |
+| **Codex** | `read-only`, `workspace-write`, `danger-full-access` | Sets PRoot sandbox scope. No automatic privilege escalation is performed. |
+| **Claude** | `default`, `acceptEdits`, `plan`, `bypassPermissions` | Sets Claude CLI tool permission mode. Bypassing permissions is an explicit opt-in choice. |
+| **OpenCode** | `auto` (`build --auto`), `build`, `plan` | Controls OpenCode agent mode and autonomous tool execution. |
+| **Team** | `off`, `controlled`, `ask`, `auto` | Controls sub-agent task delegation (`OFF`, allow-listed, approval-gated, or automatic). |
+
+## OpenCode & Multi-Agent Teamwork
+
+- Open **Agents → Connections → OpenCode** or the top provider quick sheet to switch between **OpenCode CLI** and **OpenCode API**, choose any model, and expand its effort levels (`Auto`, `None`, `Minimal`, `Low`, `Medium`, `High`, `XHigh`, `Max`).
+- Use `/opencode` to switch to OpenCode in the current chat, `/opencode-cli` for the interactive terminal, and `/changelog` to inspect installed build history on your device.
+- In **Team** mode, use `/teamwork` to explicitly delegate tasks across agents — including per-task model and effort overrides, e.g.:
+  ```text
+  /teamwork Audit the selected files. OpenCode model=opencode/deepseek-v4.1-flash-free effort=high
+  ```
+- After an interrupted Team run, send a new message in the same chat or resume unfinished sub-tasks from the **Team Board**.
+
+## Attachments & Context Budgets
+
+- Up to **8 files** and **4 images** per message (images are resized to a maximum 1536 px long edge).
+- **Team mode** shares up to **64 KB** of combined text/document previews per turn (small files stay complete; large files share a marked prefix and are excluded from auto-edit proposals). **API chat** allows up to **128 KB**.
+- ZIP archives share file listings and text samples; DOCX, XLSX, PPTX, ODT, ODS, and ODP share partial text previews; PDF pages and photos share the 4-image budget (max 18 MB in Team memory).
+
+## Compatibility
+
+- **ARM64 (`arm64-v8a`, Android 8.0 / API 26+):** Full native CLI, PRoot Ubuntu, Termux, Antigravity ACP, and Multi-Agent support.
+- **x86_64:** Cloud API modes (OpenAI Responses API, Anthropic Messages API, OpenCode Chat Completions API) work without ARM64 native binaries.
+
+## Building from Source
+
+Requires **JDK 17**, **Android SDK 36**, **Build Tools 36.0.0**, and the included Gradle Wrapper. Set `ANDROID_HOME` and run from the repository root:
+
+```sh
+cd android
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+On Windows PowerShell:
+
+```powershell
+Set-Location android
+java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :app:testDebugUnitTest :app:assembleDebug
+```
+
+### Runtime Inputs & Signing
+
+This public repository intentionally omits third-party runtime binaries, signing keys, and personal data:
+
+- See [docs/RUNTIMES.md](docs/RUNTIMES.md) and [docs/runtime-sha256.txt](docs/runtime-sha256.txt) for preparing local CLI/terminal binaries (`ubuntu-arm64.tgz`, `termux-bootstrap-aarch64.zip`, PRoot, native helpers, and `libagy.so`). Without the Ubuntu archive, its extraction test is skipped automatically.
+- Debug builds use a separate `.debug` application ID so they install alongside release builds.
+- For signed release builds, supply `AGY_KEYSTORE_FILE`, `AGY_KEYSTORE_PASS`, `AGY_KEY_ALIAS`, and `AGY_KEY_PASS` via environment variables or an ignored local `android/signing.properties` file. Never commit keystores, credentials, APKs, or device logs.
+
+### Clean Source Export
+
+To generate a verified, history-free source archive (`Model-Studio-source.zip`):
+
+```sh
+python3 scripts/prepare-github.py
+```
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+---
+
+by Sencer Yalçıner

@@ -1,0 +1,318 @@
+package com.antigravity.mobile.studio
+
+import com.antigravity.mobile.uiText
+
+import com.antigravity.mobile.runtime.EmbeddedTermuxManager
+import java.io.*
+import java.security.KeyStore
+import java.util.Base64
+import java.util.zip.GZIPInputStream
+import kotlinx.coroutines.*
+
+internal data class Archive(val url: String, val hash: String, val entries: Map<String,String>)
+private const val vendor = "package/vendor/aarch64-unknown-linux-musl/"
+internal val packages = mapOf(
+    Agent.OPENCODE to Archive(
+        "https://registry.npmjs.org/opencode-linux-arm64/-/opencode-linux-arm64-1.19.6.tgz",
+        "WnlZe6BgxKMeauniWrfiKNSq2tkz4FGwAdsBMeN5WPwsxURVu6Qm2eQuv1SvmJYGEmNKxyVfX3m1worvcP+c9Q==",
+        mapOf("package/bin/opencode" to "bin/opencode")),
+    Agent.CODEX to Archive(
+        "https://registry.npmjs.org/@openai/codex/-/codex-0.177.4-linux-arm64.tgz",
+        "vjnkpPe0ZsQRgJSin3gjQ7pxkwXwjNKl6JCVna1aATurelz76ezktRGvjhkZY+T8GK/bGsjFiBgVAtOXt1nM1Q==",
+        listOf("bin/codex","bin/codex-code-mode-host","codex-resources/bwrap","codex-path/rg").associateBy { vendor + it }),
+    Agent.CLAUDE to Archive(
+        "https://registry.npmjs.org/@anthropic-ai/claude-code-linux-arm64/-/claude-code-linux-arm64-2.1.346.tgz",
+        "iQs5/P0ZcPgI3pkT8wN3m1eQFGrIO9YotOAGJic7Zsx5YNJzMxi2oBroNsj1SJgcY7f2nyQeDj5T/qaYw+lYcA==",
+        mapOf("package/claude" to "bin/claude"))
+)
+
+// Only unpack regular files named in our pinned manifest. Never use an archive path as output.
+internal fun extractCli(file: File, spec: Archive, dest: File, verifyActive: ()->Unit = {}) {
+    check(matchesArchive(file,spec,verifyActive)) { uiText("Paket özeti doğrulanamadı.") }
+    val buf = ByteArray(131072)
+    val needed = spec.entries.toMutableMap()
+    DataInputStream(GZIPInputStream(file.inputStream().buffered(),65536)).use { stream ->
+        val header = ByteArray(512)
+        while (needed.isNotEmpty()) {
+            stream.readFully(header)
+            val name = String(header,0,100,Charsets.US_ASCII).substringBefore('\u0000')
+            val size = String(header,124,12,Charsets.US_ASCII).trim('\u0000',' ').toLong(8)
+            require(size in 0..500000000)
+            val out = needed.remove(name)?.let { path ->
+                require(header[156].toInt() in listOf(0,48))
+                File(dest,path).apply { parentFile?.mkdirs() }
+            }
+            var left = size
+            out?.outputStream().use { target ->
+                while (left > 0) {
+                    val count = minOf(left,buf.size.toLong()).toInt()
+                    verifyActive()
+                    stream.readFully(buf,0,count)
+                    target?.write(buf,0,count)
+                    left -= count
+                }
+            }
+            if (out != null) check(out.setExecutable(true,true) || out.canExecute())
+            stream.readFully(buf,0,((512-size%512)%512).toInt())
+        }
+    }
+}
+
+internal fun cliCompatibility(a:Agent, sdk:Int) =
+    if(a in setOf(Agent.CLAUDE,Agent.OPENCODE) && sdk<=28) "export JSC_useJIT=0; " else ""
+
+internal class Packages(
+    private val term: EmbeddedTermuxManager,
+    private val ctlEnv: () -> Map<String, String> = { emptyMap() },
+) {
+    private val base = File(term.appDataDir,"files/engines")
+    val prootBinDir = File(term.appDataDir, "files/proot-bin")
+    fun accountDir(a: Agent) = File(base,"accounts/"+a.name)
+    fun home(a: Agent) = File(base,a.name.lowercase())
+    private val cache = PackageCache(File(base,"archives"))
+    private fun slot(a:Agent) = CliSlot(home(a),packages.getValue(a))
+    fun ready(a: Agent) = term.prootBinary.canExecute() && term.prootLoaderBinary.isFile &&
+        term.isUbuntuInstalled() && slot(a).verified()
+    fun progress(a: Agent): String {
+        val spec = packages.getValue(a)
+        return when {
+            ready(a) -> uiText("Sürüm kontrolü geçti")
+            cache.file(spec).isFile -> uiText("Arşiv cihazda · çevrimdışı onarılabilir")
+            cache.partial(spec).length()>0 -> uiText("Yarım indirme · {0} MB", cache.partial(spec).length()/1048576)
+            else -> uiText("Yerel CLI kurulmadı")
+        }
+    }
+    private fun certificates(dest: File) {
+        val store = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
+        val encoder = Base64.getMimeEncoder(64, byteArrayOf(10))
+        dest.bufferedWriter().use { writer ->
+            store.aliases().asSequence().filter { it.startsWith("system:") }.forEach {
+                val cert = store.getCertificate(it) ?: return@forEach
+                writer.appendLine("-----BEGIN CERTIFICATE-----")
+                writer.appendLine(encoder.encodeToString(cert.encoded))
+                writer.appendLine("-----END CERTIFICATE-----")
+            }
+        }
+        check(dest.length() > 0) { uiText("Sistem sertifikaları okunamadı.") }
+    }
+    suspend fun install(a: Agent, status: (String)->Unit): String = withContext(Dispatchers.IO) {
+        val spec = packages.getValue(a)
+        base.mkdirs()
+        val slot = slot(a)
+        slot.recover()
+        check(term.prootBinary.canExecute() && term.prootLoaderBinary.isFile) {
+            uiText("APK içindeki PRoot çalıştırılamıyor. ARM64 paketini kontrol edin.")
+        }
+        status(uiText("Ubuntu ARM64 hazırlanıyor…"))
+        term.ensureProotLibSymlinks()
+        if (!term.isUbuntuInstalled()) {
+            val res = term.installUbuntuDistro()
+            check(res.exitCode == 0 && term.isUbuntuInstalled()) { res.output.takeLast(300) }
+        }
+        ensureActive()
+        val account = accountDir(a).apply { mkdirs() }
+        File(account,".codex").mkdirs()
+        suspend fun probe(dir:File): String {
+            status(uiText("{0} çalıştırılıyor • --version", a.title))
+            val result = withTimeoutOrNull(90000L) {
+                runCli(command(a,dir,account,listOf("--version"),false),null).trim()
+            } ?: error(uiText("{0} başlatma zaman aşımı. Arşiv korundu.", a.title))
+            val expected = when(a) { Agent.CODEX -> "0.177.4"; Agent.OPENCODE -> "1.19.6"; else -> "2.1.346" }
+            check(result.contains(expected)) { uiText("Beklenen CLI sürümü alınamadı • {0}", expected) }
+            return result.take(120)
+        }
+        if (slot.verified()) {
+            val result = try { probe(slot.root) } catch (e:CancellationException) {throw e}
+                catch (_:Exception) { File(slot.root,"verified.txt").delete();null }
+            if (result!=null) return@withContext result
+        }
+        com.antigravity.mobile.runtime.UbuntuArchive.discard(slot.stage)
+        check(base.usableSpace > if(cache.file(spec).exists()) 410000000L else 590000000L) {
+            uiText("Kurulum için en az 600 MB boş alan gerekli.")
+        }
+        val archive = cache.obtain(spec,status)
+        try {
+            status(uiText("Arşiv açılıyor…"))
+            extractCli(archive,spec,slot.stage) { ensureActive() }
+            certificates(File(slot.stage,"ca.pem"))
+            val version = probe(slot.stage)
+            ensureActive()
+            slot.activate()
+            version
+        } finally {
+            com.antigravity.mobile.runtime.UbuntuArchive.discard(slot.stage)
+        }
+    }
+
+    fun launch(a: Agent, cwd: File, args: List<String>, tty: Boolean = false): ProcessBuilder {
+        check(ready(a)) { uiText("{0} için önce kurulumu tamamlayın.", a.title) }
+        return command(a,home(a),cwd,args,tty)
+    }
+
+    fun ensureProotControlBinaries(): File {
+        prootBinDir.mkdirs()
+        writeProotEndpointWrapper(
+            file = File(prootBinDir, "browser-ctl"),
+            name = "browser-ctl",
+            endpoint = "/browser-ctl",
+            usage = "Usage: browser-ctl <open|eval|click|type|dom|text|screenshot|console> [args...]",
+            timeoutSec = 20,
+        )
+        writeProotEndpointWrapper(
+            file = File(prootBinDir, "device-ctl"),
+            name = "device-ctl",
+            endpoint = "/device-ctl",
+            usage = "Usage: device-ctl <status|exec|screenshot|tap|swipe|text|key|ui-tree|install> [args...]",
+            timeoutSec = 65,
+        )
+
+        val d = '$'
+        val xdgOpen = File(prootBinDir, "xdg-open")
+        val xdgOpenScript = buildString {
+            appendLine("#!/bin/sh")
+            appendLine("TARGET=\"${d}1\"")
+            appendLine("if [ -z \"${d}TARGET\" ]; then")
+            appendLine("  exit 1")
+            appendLine("fi")
+            appendLine("if [ -z \"${d}AGY_CTL_PORT\" ] || [ -z \"${d}AGY_CTL_TOKEN\" ]; then")
+            appendLine("  exit 1")
+            appendLine("fi")
+            appendLine("URL=\"http://127.0.0.1:${d}{AGY_CTL_PORT}/open-url\"")
+            appendLine("if command -v curl >/dev/null 2>&1; then")
+            appendLine("  printf '%s' \"${d}TARGET\" | curl -sS --noproxy '*' --max-time 10 -X POST \\")
+            appendLine("    -H \"X-Agy-Token: ${d}{AGY_CTL_TOKEN}\" \\")
+            appendLine("    -H 'Content-Type: text/plain; charset=utf-8' \\")
+            appendLine("    --data-binary @- \"${d}URL\" >/dev/null 2>&1")
+            appendLine("  exit ${d}?")
+            appendLine("fi")
+            appendLine("if command -v python3 >/dev/null 2>&1; then")
+            appendLine("  python3 -c 'import os,sys,urllib.request; req=urllib.request.Request(sys.argv[1], data=sys.argv[2].encode(\"utf-8\"), headers={\"X-Agy-Token\": os.environ[\"AGY_CTL_TOKEN\"], \"Content-Type\": \"text/plain; charset=utf-8\"}); urllib.request.urlopen(req, timeout=10).read()' \"${d}URL\" \"${d}TARGET\" >/dev/null 2>&1")
+            appendLine("  exit ${d}?")
+            appendLine("fi")
+            appendLine("/bin/bash -c '")
+            appendLine("  exec 3<>/dev/tcp/127.0.0.1/'\"${d}AGY_CTL_PORT\"' || exit 1")
+            appendLine("  BODY=\"${d}1\"")
+            appendLine("  LEN=${d}(printf \"%s\" \"${d}BODY\" | wc -c | tr -d \" \")")
+            appendLine("  printf \"POST /open-url HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nX-Agy-Token: %s\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nContent-Length: %s\\r\\nConnection: close\\r\\n\\r\\n%s\" \"${d}AGY_CTL_TOKEN\" \"${d}LEN\" \"${d}BODY\" >&3")
+            appendLine("  cat <&3 >/dev/null 2>&1")
+            appendLine("  exec 3>&-")
+            appendLine("' -- \"${d}TARGET\"")
+        }
+        runCatching {
+            if (!xdgOpen.isFile || xdgOpen.readText(Charsets.UTF_8) != xdgOpenScript) {
+                xdgOpen.writeText(xdgOpenScript, Charsets.UTF_8)
+            }
+            xdgOpen.setExecutable(true, false)
+        }
+        return prootBinDir
+    }
+
+    private fun writeProotEndpointWrapper(
+        file: File,
+        name: String,
+        endpoint: String,
+        usage: String,
+        timeoutSec: Int,
+    ) {
+        val d = '$'
+        val script = buildString {
+            appendLine("#!/bin/sh")
+            appendLine("if [ -z \"${d}AGY_CTL_PORT\" ] || [ -z \"${d}AGY_CTL_TOKEN\" ]; then")
+            appendLine("  echo '$name: AGY_CTL_PORT/AGY_CTL_TOKEN is not configured' >&2")
+            appendLine("  exit 1")
+            appendLine("fi")
+            appendLine("if [ ${d}# -lt 1 ]; then")
+            appendLine("  echo '$usage' >&2")
+            appendLine("  exit 1")
+            appendLine("fi")
+            appendLine("PAYLOAD=''")
+            appendLine("FIRST=1")
+            appendLine("for ARG in \"${d}@\"; do")
+            appendLine("  if [ \"${d}FIRST\" -eq 1 ]; then")
+            appendLine("    PAYLOAD=\"${d}ARG\"")
+            appendLine("    FIRST=0")
+            appendLine("  else")
+            appendLine("    PAYLOAD=\"${d}{PAYLOAD}")
+            appendLine("${d}{ARG}\"")
+            appendLine("  fi")
+            appendLine("done")
+            appendLine("URL=\"http://127.0.0.1:${d}{AGY_CTL_PORT}$endpoint\"")
+            appendLine("if command -v curl >/dev/null 2>&1; then")
+            appendLine("  RESP=${d}(printf '%s' \"${d}PAYLOAD\" | curl -sS --noproxy '*' --max-time $timeoutSec -w '\\n%{http_code}' -X POST \\")
+            appendLine("    -H \"X-Agy-Token: ${d}{AGY_CTL_TOKEN}\" \\")
+            appendLine("    -H 'Content-Type: text/plain; charset=utf-8' \\")
+            appendLine("    --data-binary @- \"${d}URL\") || exit ${d}?")
+            appendLine("  CODE=${d}(printf '%s\\n' \"${d}RESP\" | tail -n 1)")
+            appendLine("  BODY=${d}(printf '%s\\n' \"${d}RESP\" | sed '${d}d')")
+            appendLine("  if [ -n \"${d}BODY\" ]; then printf '%s\\n' \"${d}BODY\"; fi")
+            appendLine("  case \"${d}CODE\" in 2??) exit 0 ;; *) exit 1 ;; esac")
+            appendLine("fi")
+            appendLine("if command -v python3 >/dev/null 2>&1; then")
+            appendLine("  printf '%s' \"${d}PAYLOAD\" | python3 -c 'import os,sys,urllib.request,urllib.error; data=sys.stdin.buffer.read(); req=urllib.request.Request(sys.argv[1], data=data, headers={\"X-Agy-Token\": os.environ[\"AGY_CTL_TOKEN\"], \"Content-Type\": \"text/plain; charset=utf-8\"});")
+            appendLine("try:")
+            appendLine("  resp=urllib.request.urlopen(req, timeout=$timeoutSec)")
+            appendLine("  sys.stdout.buffer.write(resp.read())")
+            appendLine("except urllib.error.HTTPError as e:")
+            appendLine("  sys.stdout.buffer.write(e.read())")
+            appendLine("  sys.exit(1)' \"${d}URL\"")
+            appendLine("  exit ${d}?")
+            appendLine("fi")
+            appendLine("/bin/bash -c '")
+            appendLine("  exec 3<>/dev/tcp/127.0.0.1/'\"${d}AGY_CTL_PORT\"' || exit 1")
+            appendLine("  BODY=\"${d}1\"")
+            appendLine("  LEN=${d}(printf \"%s\" \"${d}BODY\" | wc -c | tr -d \" \")")
+            appendLine("  printf \"POST $endpoint HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nX-Agy-Token: %s\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nContent-Length: %s\\r\\nConnection: close\\r\\n\\r\\n%s\" \"${d}AGY_CTL_TOKEN\" \"${d}LEN\" \"${d}BODY\" >&3")
+            appendLine("  CR=${d}(printf \"\\r\")")
+            appendLine("  IN_BODY=0")
+            appendLine("  STATUS_OK=0")
+            appendLine("  LINE_NO=0")
+            appendLine("  while IFS= read -r line || [ -n \"${d}line\" ]; do")
+            appendLine("    line=\"${d}{line%\"${d}CR\"}\"")
+            appendLine("    if [ \"${d}LINE_NO\" -eq 0 ]; then")
+            appendLine("      case \"${d}line\" in *\" 200 \"*|*\" 200\") STATUS_OK=1 ;; esac")
+            appendLine("      LINE_NO=1")
+            appendLine("    elif [ \"${d}IN_BODY\" -eq 0 ]; then")
+            appendLine("      [ -z \"${d}line\" ] && IN_BODY=1")
+            appendLine("    else")
+            appendLine("      printf \"%s\\n\" \"${d}line\"")
+            appendLine("    fi")
+            appendLine("  done <&3")
+            appendLine("  exec 3>&-")
+            appendLine("  [ \"${d}STATUS_OK\" -eq 1 ] && exit 0 || exit 1")
+            appendLine("' -- \"${d}PAYLOAD\"")
+        }
+        runCatching {
+            if (!file.isFile || file.readText(Charsets.UTF_8) != script) {
+                file.writeText(script, Charsets.UTF_8)
+            }
+            file.setExecutable(true, false)
+        }
+    }
+
+    private fun command(a: Agent, folder:File, cwd:File, args:List<String>, tty:Boolean): ProcessBuilder {
+        val extras = term.buildEnvExtras() + ctlEnv()
+        val pBin = ensureProotControlBinaries().absolutePath
+        val dir = folder.absolutePath
+        val program = File(folder,"bin/"+a.name.lowercase()).absolutePath
+        val account = accountDir(a).apply { mkdirs() }
+        val env = "test \"\$AGY_IN_UBUNTU_PROOT\" = 1 || { echo 'Ubuntu başlatılamadı' >&2; exit 126; }; " +
+            "export CODEX_HOME=$account/.codex XDG_CONFIG_HOME=$account/.config XDG_CACHE_HOME=$account/.cache XDG_DATA_HOME=$account/.local/share XDG_STATE_HOME=$account/.local/state HOME=$account " +
+            "BROWSER=$pBin/xdg-open PATH=$pBin:$dir/bin:$dir/codex-path:\$PATH " +
+            "SSL_CERT_FILE=$dir/ca.pem NODE_EXTRA_CA_CERTS=$dir/ca.pem TERM=xterm-256color DISABLE_AUTOUPDATER=1; " +
+            cliCompatibility(a,android.os.Build.VERSION.SDK_INT)
+        if (tty) require(args.all { it.matches(Regex("[a-z-]+")) || (a == Agent.OPENCODE && validOpenCodeModel(it)) })
+        val extra = args.joinToString(" ")
+        val command = if (tty) "if /usr/bin/script -qec true /dev/null </dev/null >/dev/null 2>&1; then " +
+            "exec /usr/bin/script -qefc 'stty rows 32 cols 512; exec $program $extra' /dev/null; " +
+            "else echo 'PTY açılamadı. Sınırlı metin oturumu kullanılıyor.'; exec $program $extra; fi"
+            else "exec $program \"\$@\""
+        val cmd = listOf("/system/bin/sh",term.ubuntuShScript.absolutePath,"-c",env+command,"studio") + if (tty) emptyList() else args
+        return ProcessBuilder(cmd).directory(cwd).apply {
+            environment().putAll(extras)
+            if (a == Agent.CLAUDE || a == Agent.OPENCODE) environment()["MS_APP_UID"] = "1"
+            else environment().remove("MS_APP_UID")
+            environment().remove("AGY_IN_TERMUX_PROOT")
+            environment().remove("AGY_IN_UBUNTU_PROOT")
+        }
+    }
+}
