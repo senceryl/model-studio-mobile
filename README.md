@@ -20,9 +20,48 @@
   <strong>English</strong> · <a href="docs/README.tr.md">Türkçe</a> · <a href="docs/README.zh.md">简体中文</a>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/hero-showcase.png" alt="Model Studio Android ARM64 Showcase — AI Chat, Split-Screen Browser, Agent Office, and Unified Effort Picker" width="100%" />
+</p>
+
 ---
 
 **Model Studio** (`com.modelstudio.mobile`) is a standalone **Jetpack Compose + Material 3** mobile AI coding IDE that runs directly on **ARM64 Android** devices — with no external desktop bridge or separate Termux installation required. It unifies **OpenAI Codex**, **Anthropic Claude**, **Google Antigravity**, **OpenCode**, and **Multi-Agent Team** workflows inside a single native mobile workspace.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/chat-split-browser.png" alt="AI Chat with Split-Screen Browser Preview" /><br/>
+      <sub><strong>AI Chat &amp; Split-Screen Browser (<code>browser-ctl</code>)</strong><br/>Live tool calls, clickable file cards, and real-time local preview side by side.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/provider-effort-picker.png" alt="Unified Provider and Reasoning Effort Picker" /><br/>
+      <sub><strong>Unified Provider &amp; Reasoning Effort Picker</strong><br/>Switch between Codex, Claude, Antigravity, OpenCode, and Team with per-model effort tiers.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/agent-office.png" alt="Live Agent Office with Swarm Workers" /><br/>
+      <sub><strong>Live Agent Office</strong><br/>Real-time visual room tracking Manager Agent and multi-agent sub-workers.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/provider-connections.png" alt="Provider Dashboards and On-Demand CLI Installer" /><br/>
+      <sub><strong>Provider Dashboards &amp; On-Demand CLI Installer</strong><br/>Install, sign in, inspect quotas, and open interactive terminals per provider.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/code-editor.png" alt="Built-in Project Workspace and Code Editor" /><br/>
+      <sub><strong>Workspace, Files, Git Diff &amp; Code Editor</strong><br/>Multi-project tabs, line-numbered editor, and one-tap <em>Edit with Agent</em>.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/device-control-hub.png" alt="Android Device Control and Permissions Hub" /><br/>
+      <sub><strong>Permissions, PC ADB &amp; Device Control (<code>device-ctl</code>)</strong><br/>Root, Shizuku, and PC ADB hub with live screen capture, UI tree, and system commands.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Key Features
 

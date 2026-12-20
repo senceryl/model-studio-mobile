@@ -20,7 +20,7 @@ FILES = [
     "android/app/src/main/AndroidManifest.xml", "android/app/src/main/assets/i18n/en.json",
     "android/app/src/main/assets/i18n/zh.json", "android/native_helpers/build_native_helpers.sh",
 ]
-GLOBS = ["android/native_helpers/*.c", "android/app/src/main/res/**/*.xml",
+GLOBS = ["docs/screenshots/*.png", "android/native_helpers/*.c", "android/app/src/main/res/**/*.xml",
          "android/app/src/main/res/**/*.png", "android/app/src/main/java/**/*.kt",
          "android/app/src/test/java/**/*.kt"]
 SENSITIVE = re.compile(

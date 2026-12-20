@@ -6,6 +6,45 @@
 
 **6.7.2** · [English](../README.md) · **Türkçe** · [简体中文](README.zh.md)
 
+<p align="center">
+  <img src="screenshots/hero-showcase.png" alt="Model Studio Android ARM64 Tanıtım Görseli" width="100%" />
+</p>
+
+## Ekran Görüntüleri
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/chat-split-browser.png" alt="Yapay Zekâ Sohbeti ve Yan Ekran Tarayıcı" /><br/>
+      <sub><strong>Sohbet &amp; Yan Ekran Tarayıcı (<code>browser-ctl</code>)</strong><br/>Canlı araç çağrıları, tıklanabilir dosya kartları ve anlık yerel önizleme yan yana.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/provider-effort-picker.png" alt="Birleşik Sağlayıcı ve Efor Seçici" /><br/>
+      <sub><strong>Birleşik Sağlayıcı &amp; Efor Seçici</strong><br/>Codex, Claude, Antigravity, OpenCode ve Ortak Ekip arasında model bazlı efor seçimi.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/agent-office.png" alt="Canlı Ajan Ofisi" /><br/>
+      <sub><strong>Canlı Ajan Ofisi</strong><br/>Yönetici ajan ve alt ajanların gerçek zamanlı görev durumlarını izleyin.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/provider-connections.png" alt="Sağlayıcı Panoları ve İsteğe Bağlı CLI Kurucu" /><br/>
+      <sub><strong>Sağlayıcı Panoları &amp; İsteğe Bağlı CLI Kurucu</strong><br/>Her sağlayıcıyı resmî kaynağından kurun, giriş yapın ve etkileşimli CLI açın.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/code-editor.png" alt="Proje Alanı ve Kod Düzenleyici" /><br/>
+      <sub><strong>Çalışma Alanı, Dosyalar, Git &amp; Kod Düzenleyici</strong><br/>Çoklu proje sekmeleri, satır numaralı düzenleyici ve tek dokunuşla ajanla düzenleme.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/device-control-hub.png" alt="Android Cihaz Kontrolü ve İzin Merkezi" /><br/>
+      <sub><strong>İzinler, PC ADB &amp; Cihaz Kontrolü (<code>device-ctl</code>)</strong><br/>Root, Shizuku ve PC ADB merkezi; ekran görüntüsü, UI ağacı ve yetkili komutlar.</sub>
+    </td>
+  </tr>
+</table>
+
 ## İlk kullanım
 
 Uygulama ilk açılışta dar, dengeli ve geniş erişim seçeneklerini sunar. Geniş erişim önceden seçilidir. Seçiminizi onayladıktan sonra çalışma alanı açılır. Uygulama desteklenen cihaz dilini seçer. Diğer dillerde İngilizce açılır. İlk ekrandan veya Ayarlar bölümünden Türkçe, İngilizce ve basitleştirilmiş Çince arasında geçiş yapabilirsiniz. Dosya içerikleri, eski sohbetler ve sağlayıcı yanıtları özgün dilinde kalır.

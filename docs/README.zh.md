@@ -6,7 +6,46 @@
 
 **6.7.2** · [English](../README.md) · [Türkçe](README.tr.md) · **简体中文**
 
+<p align="center">
+  <img src="screenshots/hero-showcase.png" alt="Model Studio Android ARM64 展示图" width="100%" />
+</p>
+
 Model Studio 是一款直接运行在 **ARM64 Android** 设备上的多智能体移动编程 IDE，基于 **Jetpack Compose + Material 3**，无需外接桌面桥接服务或单独安装 Termux。它将 **OpenAI Codex**、**Anthropic Claude**、**Google Antigravity**、**OpenCode** 与 **协同团队（Multi-Agent Team）** 统一在同一个原生工作区内。可在欢迎页或设置中切换简体中文、英文和土耳其文。
+
+## 界面预览
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/chat-split-browser.png" alt="AI 对话与分屏浏览器预览" /><br/>
+      <sub><strong>AI 对话与分屏浏览器（<code>browser-ctl</code>）</strong><br/>实时工具调用、文件快捷卡片与内置本地 Web 预览同屏联动。</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/provider-effort-picker.png" alt="统一的模型与推理强度选择器" /><br/>
+      <sub><strong>统一的模型与推理强度选择器</strong><br/>一键切换 Codex、Claude、Antigravity、OpenCode 与团队模式并展开推理强度档位。</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/agent-office.png" alt="实时智能体办公室" /><br/>
+      <sub><strong>实时智能体办公室（Agent Office）</strong><br/>可视化追踪主智能体与多智能体协同子任务的实时状态。</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/provider-connections.png" alt="提供商连接面板与按需 CLI 安装器" /><br/>
+      <sub><strong>提供商面板与按需 CLI 安装器</strong><br/>从官方渠道校验安装各引擎 CLI、管理登录、配额与交互式终端。</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="screenshots/code-editor.png" alt="项目文件与内置代码编辑器" /><br/>
+      <sub><strong>工作区、文件管理与代码编辑器</strong><br/>多项目标签页、带行号的代码视图以及一键调用智能体编辑。</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="screenshots/device-control-hub.png" alt="权限与设备控制中心" /><br/>
+      <sub><strong>权限、PC ADB 与设备控制（<code>device-ctl</code>）</strong><br/>统一管理 Root / Shizuku / PC ADB 授权、截屏、UI 树与系统命令。</sub>
+    </td>
+  </tr>
+</table>
 
 ## 核心特性
 
