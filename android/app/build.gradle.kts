@@ -15,6 +15,8 @@ val signingKey = file(signingValue("AGY_KEYSTORE_FILE") ?: "antigravity-signing.
 val canSign = signingKey.isFile && listOf("AGY_KEYSTORE_PASS", "AGY_KEY_PASS", "AGY_KEY_ALIAS")
     .all { !signingValue(it).isNullOrBlank() }
 
+val includeBundledAgy = providers.gradleProperty("includeBundledAgy").orNull?.equals("true", ignoreCase = true) == true
+
 android {
     namespace = "com.antigravity.mobile"
     compileSdk = 36
@@ -24,8 +26,8 @@ android {
         applicationId = "com.modelstudio.mobile"
         minSdk = 26
         targetSdk = 28
-        versionCode = 46
-        versionName = "6.7.1"
+        versionCode = 47
+        versionName = "6.7.2"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -89,6 +91,9 @@ android {
         }
         jniLibs {
             useLegacyPackaging = true
+            if (!includeBundledAgy) {
+                excludes += "**/libagy.so"
+            }
             keepDebugSymbols += setOf(
                 "**/libagy.so",
                 "**/libxdg_open.so",

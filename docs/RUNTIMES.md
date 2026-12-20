@@ -6,9 +6,10 @@ The public source package builds a debug APK without a provider account. Local t
 | --- | --- |
 | assets/ubuntu-arm64.tgz | Ubuntu ARM64 root filesystem for CLI tools |
 | assets/termux-bootstrap-aarch64.zip | Termux bootstrap |
-| jniLibs/arm64-v8a/libagy.so | Antigravity executable for Android ARM64 |
 | jniLibs/arm64-v8a/libproot.so, libproot_loader.so, libtalloc.so, libandroid-shmem.so | PRoot and dependencies, all in the same ABI directory |
 | jniLibs/arm64-v8a/libdevice_ctl.so, libtermux_sh.so, libxdg_open.so | Local helpers built from android/native_helpers |
+
+**Google Antigravity CLI (`agy`) is NOT bundled in public release APKs.** Just like Codex, Claude Code, and OpenCode, users install or update Antigravity CLI on demand inside **Agents → Connections** directly from Google's official `android_arm64.json` manifest with SHA-512 verification. For private local offline builds only, you may optionally place `libagy.so` under `jniLibs/arm64-v8a/` and pass `-PincludeBundledAgy=true`.
 
 Build the three helpers with an Android NDK toolchain on PATH using `bash android/native_helpers/build_native_helpers.sh`. Verify an exact runtime set with `sha256sum -c docs/runtime-sha256.txt` from the repository root. Compiler changes can change helper hashes. Verify provenance and review any differences before distributing a build.
 

@@ -270,6 +270,16 @@ internal class Studio(private val app: Application, val ide: IdeViewModel, priva
             auth = engines.packages.install(a) { msg ->
                 scope.launch { if (owner?.isActive==true) busy=msg }
             }
+            if (a == Agent.AGY) {
+                withContext(Dispatchers.IO) {
+                    ide.runtime.stopAcp()
+                    ide.runtime.prepareSandbox()
+                }
+                if (ide.runtime.hasSavedOAuthToken()) {
+                    ide.bootstrapStandalone(silentWhenNotAuthed = true)
+                }
+                ide.refreshLocalState(force = true)
+            }
         } finally {
             if (foreground) AntigravityEngineService.stop(app)
         }

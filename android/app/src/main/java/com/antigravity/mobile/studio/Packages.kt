@@ -6,10 +6,45 @@ import com.antigravity.mobile.runtime.EmbeddedTermuxManager
 import java.io.*
 import java.security.KeyStore
 import java.util.Base64
+import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.*
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+internal const val AGY_MANIFEST_URL =
+    "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/android_arm64.json"
+private const val AGY_ALLOWED_URL_PREFIX = "https://storage.googleapis.com/antigravity-public/"
 
 internal data class Archive(val url: String, val hash: String, val entries: Map<String,String>)
+internal data class AgyManifest(val version: String, val archive: Archive)
+
+internal fun hexSha512ToBase64(hex: String): String {
+    val clean = hex.trim()
+    require(clean.matches(Regex("[0-9a-fA-F]{128}"))) { uiText("Geçersiz SHA-512 özeti.") }
+    val bytes = ByteArray(64) { i ->
+        ((Character.digit(clean[i * 2], 16) shl 4) or Character.digit(clean[i * 2 + 1], 16)).toByte()
+    }
+    return Base64.getEncoder().encodeToString(bytes)
+}
+
+internal fun parseAgyManifest(rawJson: String): AgyManifest {
+    val root = obj(rawJson) ?: error(uiText("Antigravity manifest yanıtı okunamadı."))
+    val version = root.str("version").trim()
+    val url = root.str("url").trim()
+    val sha512 = root.str("sha512").trim()
+    require(version.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}"))) {
+        uiText("Antigravity manifest yanıtı okunamadı.")
+    }
+    require(url.startsWith(AGY_ALLOWED_URL_PREFIX) && url.none { it.isWhitespace() || it.isISOControl() }) {
+        uiText("Antigravity paket adresi doğrulanamadı.")
+    }
+    val hashB64 = hexSha512ToBase64(sha512)
+    return AgyManifest(
+        version = version,
+        archive = Archive(url = url, hash = hashB64, entries = mapOf("antigravity" to "bin/agy")),
+    )
+}
 private const val vendor = "package/vendor/aarch64-unknown-linux-musl/"
 internal val packages = mapOf(
     Agent.OPENCODE to Archive(
@@ -34,11 +69,18 @@ internal fun extractCli(file: File, spec: Archive, dest: File, verifyActive: ()-
     DataInputStream(GZIPInputStream(file.inputStream().buffered(),65536)).use { stream ->
         val header = ByteArray(512)
         while (needed.isNotEmpty()) {
-            stream.readFully(header)
-            val name = String(header,0,100,Charsets.US_ASCII).substringBefore('\u0000')
-            val size = String(header,124,12,Charsets.US_ASCII).trim('\u0000',' ').toLong(8)
+            try {
+                stream.readFully(header)
+            } catch (_: EOFException) {
+                break
+            }
+            if (header.all { it == 0.toByte() }) break
+            val rawName = String(header,0,100,Charsets.US_ASCII).substringBefore('\u0000')
+            val name = rawName.removePrefix("./")
+            val sizeText = String(header,124,12,Charsets.US_ASCII).trim('\u0000',' ')
+            val size = if (sizeText.isEmpty()) 0L else sizeText.toLong(8)
             require(size in 0..500000000)
-            val out = needed.remove(name)?.let { path ->
+            val out = (needed.remove(rawName) ?: needed.remove(name))?.let { path ->
                 require(header[156].toInt() in listOf(0,48))
                 File(dest,path).apply { parentFile?.mkdirs() }
             }
@@ -55,6 +97,7 @@ internal fun extractCli(file: File, spec: Archive, dest: File, verifyActive: ()-
             if (out != null) check(out.setExecutable(true,true) || out.canExecute())
             stream.readFully(buf,0,((512-size%512)%512).toInt())
         }
+        check(needed.isEmpty()) { uiText("Arşiv içinde beklenen ikili bulunamadı.") }
     }
 }
 
@@ -70,10 +113,35 @@ internal class Packages(
     fun accountDir(a: Agent) = File(base,"accounts/"+a.name)
     fun home(a: Agent) = File(base,a.name.lowercase())
     private val cache = PackageCache(File(base,"archives"))
+    private val manifestClient = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
     private fun slot(a:Agent) = CliSlot(home(a),packages.getValue(a))
-    fun ready(a: Agent) = term.prootBinary.canExecute() && term.prootLoaderBinary.isFile &&
-        term.isUbuntuInstalled() && slot(a).verified()
+    fun installedAgyBinary(): File? {
+        val dir = home(Agent.AGY)
+        val bin = File(dir, "bin/agy")
+        val marker = File(dir, "verified.txt")
+        return bin.takeIf { it.isFile && it.length() > 0L && it.canExecute() && marker.isFile && marker.length() in 1..4096 }
+    }
+    fun installedAgyVersion(): String =
+        runCatching { File(home(Agent.AGY), "version.txt").takeIf { it.isFile }?.readText(Charsets.UTF_8)?.trim().orEmpty() }.getOrDefault("")
+    fun ready(a: Agent) = if (a == Agent.AGY) {
+        installedAgyBinary() != null
+    } else {
+        term.prootBinary.canExecute() && term.prootLoaderBinary.isFile &&
+            term.isUbuntuInstalled() && slot(a).verified()
+    }
     fun progress(a: Agent): String {
+        if (a == Agent.AGY) {
+            val ver = installedAgyVersion()
+            return when {
+                ready(a) -> if (ver.isNotBlank()) "v$ver · " + uiText("Sürüm kontrolü geçti") else uiText("Sürüm kontrolü geçti")
+                else -> uiText("Yerel CLI kurulmadı")
+            }
+        }
         val spec = packages.getValue(a)
         return when {
             ready(a) -> uiText("Sürüm kontrolü geçti")
@@ -95,7 +163,72 @@ internal class Packages(
         }
         check(dest.length() > 0) { uiText("Sistem sertifikaları okunamadı.") }
     }
+    private suspend fun fetchAgyManifest(status: (String) -> Unit): AgyManifest = withContext(Dispatchers.IO) {
+        status(uiText("Antigravity sürüm bilgisi alınıyor…"))
+        val call = manifestClient.newCall(Request.Builder().url(AGY_MANIFEST_URL).build())
+        coroutineScope {
+            val cancel = launch(start = CoroutineStart.UNDISPATCHED) {
+                try { awaitCancellation() } finally { call.cancel() }
+            }
+            try {
+                call.execute().use { response ->
+                    check(response.isSuccessful) { uiText("İndirme hatası • HTTP ") + response.code }
+                    val raw = requireNotNull(response.body).string()
+                    parseAgyManifest(raw)
+                }
+            } finally {
+                cancel.cancel()
+            }
+        }
+    }
+
+    private suspend fun installAntigravity(status: (String) -> Unit): String = withContext(Dispatchers.IO) {
+        base.mkdirs()
+        val manifest = fetchAgyManifest(status)
+        val spec = manifest.archive
+        val slot = CliSlot(home(Agent.AGY), spec)
+        slot.recover()
+
+        suspend fun probe(dir: File): String {
+            status(uiText("{0} çalıştırılıyor • --version", Agent.AGY.title))
+            val bin = File(dir, "bin/agy")
+            val pb = ProcessBuilder(bin.absolutePath, "--version").directory(dir).redirectErrorStream(false)
+            val result = withTimeoutOrNull(60000L) {
+                runCli(pb, null).trim()
+            } ?: error(uiText("{0} başlatma zaman aşımı. Arşiv korundu.", Agent.AGY.title))
+            check(result.isNotBlank()) { uiText("Beklenen CLI sürümü alınamadı • {0}", manifest.version) }
+            return result.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(120) ?: "v${manifest.version}"
+        }
+
+        if (slot.verified()) {
+            val result = try { probe(slot.root) } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { File(slot.root, "verified.txt").delete(); null }
+            if (result != null) {
+                runCatching { File(slot.root, "version.txt").writeText(manifest.version, Charsets.UTF_8) }
+                return@withContext result
+            }
+        }
+        com.antigravity.mobile.runtime.UbuntuArchive.discard(slot.stage)
+        check(base.usableSpace > if (cache.file(spec).exists()) 350000000L else 550000000L) {
+            uiText("Kurulum için en az 600 MB boş alan gerekli.")
+        }
+        val archive = cache.obtain(spec, status)
+        try {
+            status(uiText("Arşiv açılıyor…"))
+            extractCli(archive, spec, slot.stage) { ensureActive() }
+            certificates(File(slot.stage, "ca.pem"))
+            val version = probe(slot.stage)
+            ensureActive()
+            slot.activate()
+            runCatching { File(slot.root, "version.txt").writeText(manifest.version, Charsets.UTF_8) }
+            version
+        } finally {
+            com.antigravity.mobile.runtime.UbuntuArchive.discard(slot.stage)
+        }
+    }
+
     suspend fun install(a: Agent, status: (String)->Unit): String = withContext(Dispatchers.IO) {
+        if (a == Agent.AGY) return@withContext installAntigravity(status)
         val spec = packages.getValue(a)
         base.mkdirs()
         val slot = slot(a)

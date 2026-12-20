@@ -133,4 +133,39 @@ class InstallerTest {
         assertTrue(runCatching { UbuntuArchive.extract({content.inputStream()},root,{_,_->}) }.isFailure)
         assertFalse(root.exists())
     }
+
+    @Test fun antigravityManifestValidatesOriginAndSha512AndExtractsTar() {
+        val binBytes = "AGY_BINARY_PAYLOAD".toByteArray()
+        val tgz = temp.newFile("agy.tar.gz")
+        java.util.zip.GZIPOutputStream(tgz.outputStream()).use { gz ->
+            val hdr = ByteArray(512)
+            val nameBytes = "./antigravity".toByteArray(Charsets.US_ASCII)
+            System.arraycopy(nameBytes, 0, hdr, 0, nameBytes.size)
+            val octalSize = "%011o".format(binBytes.size).toByteArray(Charsets.US_ASCII)
+            System.arraycopy(octalSize, 0, hdr, 124, octalSize.size)
+            hdr[156] = '0'.code.toByte()
+            gz.write(hdr)
+            gz.write(binBytes)
+            val pad = (512 - (binBytes.size % 512)) % 512
+            if (pad > 0) gz.write(ByteArray(pad))
+            gz.write(ByteArray(1024))
+        }
+        val shaHex = MessageDigest.getInstance("SHA-512").digest(tgz.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        val manifestJson = """{"version":"1.6.1","url":"https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.1/android-arm/cli_android_arm64.tar.gz","sha512":"$shaHex"}"""
+        val parsed = parseAgyManifest(manifestJson)
+        assertEquals("1.6.1", parsed.version)
+        assertEquals(hexSha512ToBase64(shaHex), parsed.archive.hash)
+
+        val dest = temp.newFolder("agy-extract")
+        extractCli(tgz, parsed.archive, dest)
+        val extracted = File(dest, "bin/agy")
+        assertTrue(extracted.isFile)
+        assertArrayEquals(binBytes, extracted.readBytes())
+
+        assertTrue(runCatching { parseAgyManifest("""{"version":"1.6.1","url":"https://evil.example/cli.tar.gz","sha512":"$shaHex"}""") }.isFailure)
+        assertTrue(runCatching { parseAgyManifest("""{"version":"1.6.1","url":"http://storage.googleapis.com/antigravity-public/a.tar.gz","sha512":"$shaHex"}""") }.isFailure)
+        assertTrue(runCatching { parseAgyManifest("""{"version":"1.6.1","url":"https://storage.googleapis.com/antigravity-public/a.tar.gz","sha512":"short"}""") }.isFailure)
+        assertTrue(runCatching { parseAgyManifest("""{"version":"../bad","url":"https://storage.googleapis.com/antigravity-public/a.tar.gz","sha512":"$shaHex"}""") }.isFailure)
+    }
 }

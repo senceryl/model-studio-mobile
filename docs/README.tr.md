@@ -4,7 +4,7 @@
 
 # Model Studio · Android ARM64
 
-**6.7.1** · [English](../README.md) · **Türkçe** · [简体中文](README.zh.md)
+**6.7.2** · [English](../README.md) · **Türkçe** · [简体中文](README.zh.md)
 
 ## İlk kullanım
 
@@ -36,7 +36,7 @@ Uygulama ilk açılışta dar, dengeli ve geniş erişim seçeneklerini sunar. G
 - **Ortak Ekip & Canlı Ajan Ofisi:** Bağlı ajanlar aynı proje bağlamı, görev devri, satır bazlı birleştirme/geri alma ve bütçe sınırı altında birlikte çalışır; hem ana ajan hem alt ajanlar aktif yetkileri kapsamında canlı araçları (`device-ctl`, `browser-ctl`, kabuk) kullanabilir.
 - **Uygulama İçi Yan Ekran Tarayıcı (`browser-ctl`):** Sohbet yanında bölünmüş WebView önizlemesi; desteklenen yerel CLI ve ekip oturumları `browser-ctl` ile sayfayı açıp inceleyebilir.
 - **Android Cihaz Kontrolü (`device-ctl`):** Root veya Shizuku yetkisi aktifken tüm yerel CLI ajanları (`Antigravity`, `Codex`, `Claude`, `OpenCode`) tekli sohbette ve Ortak Ekip içinde ekran görüntüsü, UI ağacı, dokunma/kaydırma ve yetkili kabuk komutları çalıştırabilir.
-- **Gömülü Çalışma Ortamı:** APK içinde gömülü Ubuntu 24.04.5 ARM64 (PRoot), Termux Bionic kabuğu, SHA-512 doğrulamalı CLI kurulumu, Git, MCP, sesli dikte ve PIN korumalı LAN/Web uzaktan kontrol.
+- **İsteğe Bağlı CLI Kurucu (APK'da Kapalı İkili Yok):** **Antigravity**, **Codex**, **Claude Code** ve **OpenCode** CLI'ları doğrudan kendi resmî kaynaklarından SHA-512 doğrulamasıyla cihazda kurulur ve güncellenir. Açık kaynaklı Termux/Ubuntu/PRoot bildirimleri için [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) dosyasına bakın.
 
 ## Çalışma Modları
 

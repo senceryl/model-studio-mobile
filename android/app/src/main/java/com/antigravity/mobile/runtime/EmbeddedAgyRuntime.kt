@@ -54,7 +54,10 @@ class EmbeddedAgyRuntime(
     val acpLogFile: File = File(context.filesDir, "acp.log")
 
     private val nativeLibDir: File = File(context.applicationInfo.nativeLibraryDir)
-    private val agyBinary: File = File(nativeLibDir, "libagy.so")
+    private val bundledAgyBinary: File = File(nativeLibDir, "libagy.so")
+    private val installedAgyBinary: File = File(context.filesDir, "engines/agy/bin/agy")
+    private val agyBinary: File
+        get() = installedAgyBinary.takeIf { it.isFile && it.canExecute() } ?: bundledAgyBinary
     private val xdgOpenBinary: File = File(nativeLibDir, "libxdg_open.so")
     private val deviceCtlBinary: File = File(nativeLibDir, "libdevice_ctl.so")
 
@@ -96,8 +99,13 @@ class EmbeddedAgyRuntime(
         listOf(homeDir, tmpDir, binDir, projectsDir, cliDir, configDir, attachmentsDir).forEach { it.mkdirs() }
         termuxManager.ensureProotLibSymlinks()
 
-        // Create clean symlinks pointing into nativeLibraryDir
-        recreateSymlink(agyBinary, File(binDir, "agy"))
+        // Create clean symlinks pointing into installed/native binaries
+        val agyLink = File(binDir, "agy")
+        if (isBinaryReady()) {
+            recreateSymlink(agyBinary, agyLink)
+        } else {
+            runCatching { if (agyLink.exists() || Os.lstat(agyLink.absolutePath) != null) agyLink.delete() }
+        }
         recreateSymlink(xdgOpenBinary, File(binDir, "xdg-open"))
         recreateSymlink(deviceCtlBinary, File(binDir, "device-ctl"))
         // Embedded Termux & PRoot Ubuntu shell shims backed by our isolated PRoot wrapper scripts
@@ -331,7 +339,7 @@ class EmbeddedAgyRuntime(
         return env
     }
 
-    fun isBinaryReady(): Boolean = agyBinary.exists() && agyBinary.canExecute()
+    fun isBinaryReady(): Boolean = agyBinary.isFile && agyBinary.canExecute()
 
     /** Builds a ProcessBuilder for `libagy.so <args>` with the sandboxed HOME/env (not started). */
     fun newAgyProcess(args: List<String>): ProcessBuilder {

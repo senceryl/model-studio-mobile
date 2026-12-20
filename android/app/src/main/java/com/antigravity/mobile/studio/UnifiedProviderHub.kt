@@ -672,12 +672,14 @@ fun UnifiedProviderQuickSheet(
                     val agyGroups = remember(state.quota.models) {
                         CloudCodeQuotaClient.groupAntigravityProviderModels(state.quota.models)
                     }
+                    val agyInstalled = remember(revision) { viewModel.runtime.isBinaryReady() }
                     var expandedBase by remember { mutableStateOf<String?>(null) }
 
                     ProviderQuickControlCard(
                         title = "Google Antigravity (ACP)",
                         status = when {
                             !s.nativeArm -> uiText("Antigravity yerel motoru ARM64 cihaz gerektirir.")
+                            !agyInstalled -> s.engines.packages.progress(Agent.AGY)
                             !state.authenticated -> uiText("Google hesabı bağlı değil")
                             else -> listOfNotNull(
                                 state.quota.user.email.takeIf { it.isNotBlank() } ?: uiText("Google hesabı bağlı"),
@@ -686,7 +688,17 @@ fun UnifiedProviderQuickSheet(
                         },
                         ready = viewModel.isProviderReady(ActiveProvider.AGY),
                     ) {
-                        if (!state.authenticated) {
+                        if (!agyInstalled && s.nativeArm) {
+                            Button(
+                                enabled = s.idle,
+                                onClick = {
+                                    onClose()
+                                    s.install(Agent.AGY)
+                                },
+                            ) {
+                                Text(uiText("Antigravity CLI Kur"))
+                            }
+                        } else if (!state.authenticated) {
                             Button(
                                 enabled = s.nativeArm,
                                 onClick = {
@@ -1057,15 +1069,36 @@ private fun UnifiedConnectionsTab(
                     if (a == Agent.AGY) {
                         if (state.authenticated) AntigravityWeeklyQuota(state)
                         Text(
-                            text = if (installed) uiText("Google hesabı · ACP · Canlı 5s/Haftalık kotalar · Çoklu alt ajan") else uiText("Bu derlemede libagy.so bulunamadı."),
+                            text = uiText("Google hesabı · ACP · Canlı 5s/Haftalık kotalar · Çoklu alt ajan"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (s.nativeArm) {
+                            val agyStatusText = if (s.engines.packages.ready(Agent.AGY)) {
+                                s.engines.packages.progress(Agent.AGY)
+                            } else if (installed) {
+                                uiText("Sürüm kontrolü geçti")
+                            } else {
+                                s.engines.packages.progress(Agent.AGY)
+                            }
+                            Text(
+                                text = uiText("CLI durumu: {0}", agyStatusText),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (!state.authenticated) {
+                            if (!installed && s.nativeArm) {
+                                Button(
+                                    enabled = s.idle,
+                                    onClick = { installTarget = Agent.AGY },
+                                ) {
+                                    Text(uiText("Kur veya devam et"))
+                                }
+                            } else if (!state.authenticated) {
                                 Button(
                                     enabled = s.idle && installed && s.nativeArm,
                                     onClick = { viewModel.openGoogleLoginDialog() },
@@ -1089,6 +1122,11 @@ private fun UnifiedConnectionsTab(
                                 }
                                 TextButton(onClick = { viewModel.logoutGoogle() }) {
                                     Text(uiText("Çıkış"))
+                                }
+                            }
+                            if (installed && s.nativeArm) {
+                                TextButton(enabled = s.idle, onClick = { installTarget = Agent.AGY }) {
+                                    Text(uiText("Doğrula / Onar"))
                                 }
                             }
                         }
@@ -1196,8 +1234,11 @@ private fun UnifiedConnectionsTab(
             onDismissRequest = { installTarget = null },
             title = { Text(uiText("{0} CLI Kurulumu", a.title)) },
             text = {
-                if (a == Agent.OPENCODE) Text(uiText("OpenCode CLI 1.19.6 ARM64 paketi indirilir ve SHA-512 ile doğrulanır. En az 600 MB boş alan gerekir."))
-                else Text(uiText("Ubuntu ARM64 APK içinde gelir. İlk kurulumda yaklaşık 160 MB indirilir (1 GB boş alan önerilir). Arşiv SHA-512 ile doğrulanıp onarım için saklanır."))
+                when (a) {
+                    Agent.AGY -> Text(uiText("Google resmî Antigravity ARM64 paketi indirilir ve SHA-512 ile doğrulanır. En az 600 MB boş alan gerekir."))
+                    Agent.OPENCODE -> Text(uiText("OpenCode CLI 1.19.6 ARM64 paketi indirilir ve SHA-512 ile doğrulanır. En az 600 MB boş alan gerekir."))
+                    else -> Text(uiText("Ubuntu ARM64 APK içinde gelir. İlk kurulumda yaklaşık 160 MB indirilir (1 GB boş alan önerilir). Arşiv SHA-512 ile doğrulanıp onarım için saklanır."))
+                }
             },
             confirmButton = {
                 Button(onClick = { installTarget = null; s.install(a) }) { Text(uiText("Devam Et")) }

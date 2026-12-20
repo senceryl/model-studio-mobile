@@ -73,7 +73,7 @@ internal class PackageCache(private val folder: File, private val client: OkHttp
                                     ensureActive()
                                     val n = input.read(bytes)
                                     if (n<0) break
-                                    check(total+n<=220000000L) { uiText("CLI arşivi boyut sınırını aştı.") }
+                                    check(total+n<=300000000L) { uiText("CLI arşivi boyut sınırını aştı.") }
                                     out.write(bytes,0,n)
                                     if(total/1048576!=(total+n)/1048576) status(((total+n)/1048576).toString()+" MB indirildi")
                                     total+=n

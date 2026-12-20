@@ -21,6 +21,10 @@ internal fun releaseHeadings(name: String, code: Int, installed: Map<Int,String>
     for ((number,version) in versions.toSortedMap(reverseOrder())) {
         if (number <= 45 || number > code) continue
         add("### v$version ($number)")
+        if (number == 47) {
+            add("- " + uiText("Antigravity CLI artık Codex, Claude ve OpenCode gibi resmî kaynaktan SHA-512 doğrulamasıyla sonradan kurulup güncellenebilir."))
+            add("- " + uiText("Ortak Ekip ajanları için canlı device-ctl/browser-ctl desteği ve OpenCode için birleşik model/efor seçicisi eklendi."))
+        }
         if (number == 46) {
             add("- " + uiText("OpenCode ile tekli sohbet, ekip görevleri ve model seçimi aynı ekranda."))
             add("- " + uiText("Ekip görevi durursa yeni mesaj gönderebilir veya eksik adımları yeniden deneyebilirsiniz."))

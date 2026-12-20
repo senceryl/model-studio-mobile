@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "Model-Studio-source.zip"
 FILES = [
-    ".gitignore", "LICENSE", "SECURITY.md", ".github/workflows/ci.yml",
+    ".gitignore", "LICENSE", "SECURITY.md", "THIRD_PARTY_NOTICES.md", ".github/workflows/ci.yml",
     "README.md", "docs/README.tr.md", "docs/README.zh.md",
     "docs/RUNTIMES.md", "docs/runtime-sha256.txt", "assets/model-studio-logo.png",
     "scripts/prepare-github.py", "scripts/check-public-tree.py",

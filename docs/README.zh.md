@@ -4,7 +4,7 @@
 
 # Android 版 Model Studio
 
-**6.7.1** · [English](../README.md) · [Türkçe](README.tr.md) · **简体中文**
+**6.7.2** · [English](../README.md) · [Türkçe](README.tr.md) · **简体中文**
 
 Model Studio 是一款直接运行在 **ARM64 Android** 设备上的多智能体移动编程 IDE，基于 **Jetpack Compose + Material 3**，无需外接桌面桥接服务或单独安装 Termux。它将 **OpenAI Codex**、**Anthropic Claude**、**Google Antigravity**、**OpenCode** 与 **协同团队（Multi-Agent Team）** 统一在同一个原生工作区内。可在欢迎页或设置中切换简体中文、英文和土耳其文。
 

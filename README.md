@@ -13,7 +13,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/Platform-Android%20ARM64%20(minSdk%2026)-3DDC84?logo=android&logoColor=white" alt="Android ARM64" />
   <img src="https://img.shields.io/badge/UI-Jetpack%20Compose%20%2B%20Material%203-4285F4" alt="Jetpack Compose" />
-  <img src="https://img.shields.io/badge/Version-6.7.1-informational" alt="Version 6.7.1" />
+  <img src="https://img.shields.io/badge/Version-6.7.2-informational" alt="Version 6.7.2" />
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
 - **Multi-Agent Team & Live Agent Office:** Coordinate a Lead Agent with internal Sub-Agents (`LEADER → SUBAGENT → SYNTHESIS`) over shared project context, task dependencies, inter-agent notes, isolated workspaces, line-level diff merge with undo, and strict USD API budget caps.
 - **In-App Split-Screen Browser (`browser-ctl`):** Built-in WebView preview pane alongside chat. Local CLI sessions (including Team agents) can load URLs, run JS, inspect DOM text, click/type elements, capture viewport screenshots, and read console logs via `browser-ctl`.
 - **Android Device Control (`device-ctl`):** Backed by active Android **Root (`su`)** or **Shizuku ADB** permissions (auto-detected after initial grant), allowing both single-agent and Multi-Agent Team CLI sessions (`Antigravity`, `Codex`, `Claude`, `OpenCode`) to run `device-ctl status`, `screenshot`, `ui-tree`, `tap`, `swipe`, `text`, `key`, `exec`, and `install`.
-- **Embedded Linux Environment:** App-private Termux Bionic shell and Ubuntu 24.04.5 ARM64 (PRoot), SHA-512 verified CLI installer, Git status/diff viewer, MCP server management, voice dictation, and PIN-protected LAN/Web remote control.
+- **On-Demand CLI Installer (Zero Proprietary Binaries in APK):** Install or update **Antigravity**, **Codex**, **Claude Code**, and **OpenCode** directly from each provider's official release channel with SHA-512 verification — no proprietary AI binaries are bundled in the APK. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for bundled open-source runtime licenses.
 - **Multilingual UI:** Native **English**, **Turkish**, and **Simplified Chinese** interface selectable on first launch or in Settings.
 
 ## First Launch & Security Model
