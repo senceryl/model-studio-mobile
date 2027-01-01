@@ -1,0 +1,17 @@
+{
+  "name": "Kotlin",
+  "scopeName": "source.kotlin",
+  "patterns": [
+    { "name": "comment.line.double-slash.kotlin", "match": "//.*$" },
+    { "name": "comment.block.kotlin", "begin": "/\\*", "end": "\\*/" },
+    { "name": "string.quoted.triple.kotlin", "begin": "\"\"\"", "end": "\"\"\"" },
+    { "name": "string.quoted.double.kotlin", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.kotlin", "match": "\\\\." }] },
+    { "name": "string.quoted.single.kotlin", "begin": "'", "end": "'", "patterns": [{ "name": "constant.character.escape.kotlin", "match": "\\\\." }] },
+    { "name": "entity.name.tag.annotation.kotlin", "match": "@[A-Za-z_][A-Za-z0-9_.]*" },
+    { "name": "keyword.control.kotlin", "match": "\\b(abstract|actual|annotation|as|break|by|catch|class|companion|const|constructor|continue|crossinline|data|do|else|enum|expect|external|finally|for|fun|if|import|in|infix|init|inline|inner|interface|internal|is|lateinit|noinline|object|open|operator|out|override|package|private|protected|public|reified|return|sealed|suspend|tailrec|this|throw|try|typealias|val|var|vararg|when|where|while)\\b" },
+    { "name": "constant.language.kotlin", "match": "\\b(true|false|null)\\b" },
+    { "name": "constant.numeric.kotlin", "match": "\\b(0x[0-9a-fA-F_]+|0b[01_]+|[0-9][0-9_]*(\\.[0-9_]+)?[fFdDlLuU]*)\\b" },
+    { "name": "entity.name.type.kotlin", "match": "\\b[A-Z][A-Za-z0-9_]*\\b" },
+    { "name": "entity.name.function.kotlin", "match": "\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()" }
+  ]
+}

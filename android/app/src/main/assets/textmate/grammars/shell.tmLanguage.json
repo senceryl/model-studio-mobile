@@ -1,0 +1,12 @@
+{
+  "name": "Shell Script",
+  "scopeName": "source.shell",
+  "patterns": [
+    { "name": "comment.line.number-sign.shell", "match": "#.*$" },
+    { "name": "string.quoted.double.shell", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.shell", "match": "\\\\." }] },
+    { "name": "string.quoted.single.shell", "begin": "'", "end": "'" },
+    { "name": "keyword.control.shell", "match": "\\b(if|then|else|elif|fi|for|while|until|do|done|case|esac|in|function|select|return|exit|export|local|readonly|declare|set|unset|shift|source|exec|trap)\\b" },
+    { "name": "variable.other.shell", "match": "\\$(?:[A-Za-z_][A-Za-z0-9_]*|\\{[^}]+\\}|[0-9@#?$!*_-])" },
+    { "name": "constant.numeric.shell", "match": "\\b[0-9]+\\b" }
+  ]
+}

@@ -1,0 +1,90 @@
+build:
+  maxIssues: 0
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  active: true
+  LongMethod:
+    active: true
+  LongParameterList:
+    active: false
+  CyclomaticComplexMethod:
+    active: true
+  TooManyFunctions:
+    active: true
+  ComplexCondition:
+    active: false
+  LargeClass:
+    active: true
+  NestedBlockDepth:
+    active: false
+
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true
+  RedundantSuspendModifier:
+    active: false
+  SuspendFunWithFlowReturnType:
+    active: true
+
+empty-blocks:
+  active: true
+  EmptyCatchBlock:
+    active: true
+  EmptyFunctionBlock:
+    active: false
+
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: false
+  TooGenericExceptionThrown:
+    active: false
+  SwallowedException:
+    active: false
+  RethrowCaughtException:
+    active: true
+  InstanceOfCheckForException:
+    active: false
+
+naming:
+  active: false
+
+performance:
+  active: true
+  SpreadOperator:
+    active: false
+  ForEachOnRange:
+    active: true
+  UnnecessaryTemporaryInstantiation:
+    active: true
+
+potential-bugs:
+  active: true
+  UnsafeCallOnNullableType:
+    active: true
+  EqualsAlwaysReturnsTrueOrFalse:
+    active: true
+  InvalidRange:
+    active: true
+  UnconditionalJumpStatementInLoop:
+    active: true
+  UnreachableCode:
+    active: true
+  UnsafeCast:
+    active: false
+  NullableToStringCall:
+    active: false
+  CastToNullableType:
+    active: false
+  ImplicitDefaultLocale:
+    active: false
+  HasPlatformType:
+    active: false
+
+style:
+  active: false

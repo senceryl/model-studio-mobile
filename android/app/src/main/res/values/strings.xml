@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Model Studio</string>
+    <string name="a11y_navigate_back">Navigate back</string>
+    <string name="a11y_open_drawer">Open workspaces and conversations</string>
+    <string name="a11y_send_prompt">Send prompt</string>
+    <string name="a11y_stop_generation">Stop generation</string>
+    <string name="a11y_editor_surface">Code editor</string>
+    <string name="a11y_terminal_surface">Interactive terminal</string>
+    <string name="navigation_service">Model Studio navigation</string>
+    <string name="navigation_service_description">Performs Back, Home or Recents when you tap the corresponding button in Model Studio. It cannot read screen contents.</string>
 </resources>

@@ -1,0 +1,15 @@
+{
+  "name": "Rust",
+  "scopeName": "source.rust",
+  "patterns": [
+    { "name": "comment.line.double-slash.rust", "match": "//.*$" },
+    { "name": "comment.block.rust", "begin": "/\\*", "end": "\\*/" },
+    { "name": "string.quoted.double.rust", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.rust", "match": "\\\\." }] },
+    { "name": "entity.name.tag.attribute.rust", "match": "#!?\\[[^\\]]+\\]" },
+    { "name": "keyword.control.rust", "match": "\\b(as|async|await|break|const|continue|crate|dyn|else|enum|extern|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|self|Self|static|struct|super|trait|type|unsafe|use|where|while)\\b" },
+    { "name": "constant.language.rust", "match": "\\b(true|false|Some|None|Ok|Err)\\b" },
+    { "name": "constant.numeric.rust", "match": "\\b(0x[0-9a-fA-F_]+|0b[01_]+|[0-9][0-9_]*(\\.[0-9_]+)?)\\b" },
+    { "name": "entity.name.type.rust", "match": "\\b(i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f32|f64|bool|char|str|String|Vec|Option|Result|[A-Z][A-Za-z0-9_]*)\\b" },
+    { "name": "entity.name.function.rust", "match": "\\b[a-z_][A-Za-z0-9_]*!?(?=\\s*\\()" }
+  ]
+}

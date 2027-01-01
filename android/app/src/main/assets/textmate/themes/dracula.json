@@ -1,0 +1,23 @@
+{
+  "name": "Dracula",
+  "type": "dark",
+  "colors": {
+    "editor.background": "#282A36",
+    "editor.foreground": "#F8F8F2",
+    "editorLineNumber.foreground": "#7884A8",
+    "editorLineNumber.activeForeground": "#BD93F9",
+    "editorCursor.foreground": "#FF79C6",
+    "editor.selectionBackground": "#44475A",
+    "editor.lineHighlightBackground": "#313444"
+  },
+  "tokenColors": [
+    { "scope": ["comment", "punctuation.definition.comment"], "settings": { "foreground": "#8B97BD", "fontStyle": "italic" } },
+    { "scope": ["keyword", "storage.type", "storage.modifier"], "settings": { "foreground": "#FF79C6", "fontStyle": "bold" } },
+    { "scope": ["string", "string.quoted", "string.template"], "settings": { "foreground": "#F1FA8C" } },
+    { "scope": ["constant.numeric", "constant.language"], "settings": { "foreground": "#BD93F9" } },
+    { "scope": ["entity.name.function", "support.function"], "settings": { "foreground": "#50FA7B" } },
+    { "scope": ["entity.name.type", "entity.name.class"], "settings": { "foreground": "#8BE9FD" } },
+    { "scope": ["entity.name.tag", "support.type.property-name"], "settings": { "foreground": "#FFB86C" } },
+    { "scope": ["variable", "variable.parameter"], "settings": { "foreground": "#F8F8F2" } }
+  ]
+}

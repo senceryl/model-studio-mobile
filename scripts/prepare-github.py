@@ -10,7 +10,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "Model-Studio-source.zip"
 FILES = [
-    ".gitignore", "LICENSE", "SECURITY.md", "THIRD_PARTY_NOTICES.md", ".github/workflows/ci.yml",
+    "android/app/src/main/startup-prof.txt", "android/app/src/main/baseline-prof.txt",
+    "android/benchmark/build.gradle.kts", "android/benchmark/src/main/AndroidManifest.xml",
+    "android/app/src/benchmark/AndroidManifest.xml",
+    "scripts/check-i18n.py", "scripts/verify_release.py", "android/app/proguard-rules.pro", "android/config/detekt/detekt.yml", "android/config/detekt/detekt-baseline.xml",
+    "docs/TEKNIK-INCELEME.md", "android/engine/build.gradle.kts", "docs/ENGINE.md", "scripts/check-architecture.py", "scripts/test-conversation-sql.py", "scripts/verify_adb.py", "scripts/test_verify_adb.py", "docs/ADB-VERIFY.md",
+    ".gitignore", "LICENSE", "SECURITY.md", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", ".github/workflows/ci.yml",
     "README.md", "docs/README.tr.md", "docs/README.zh.md",
     "docs/RUNTIMES.md", "docs/runtime-sha256.txt", "assets/model-studio-logo.png",
     "scripts/prepare-github.py", "scripts/check-public-tree.py",
@@ -18,11 +23,15 @@ FILES = [
     "android/gradlew", "android/gradle/wrapper/gradle-wrapper.jar",
     "android/gradle/wrapper/gradle-wrapper.properties", "android/app/build.gradle.kts",
     "android/app/src/main/AndroidManifest.xml", "android/app/src/main/assets/i18n/en.json",
-    "android/app/src/main/assets/i18n/zh.json", "android/native_helpers/build_native_helpers.sh",
+    "android/app/src/main/assets/i18n/zh.json", "android/app/src/main/assets/i18n/es.json",
+    "android/app/src/main/assets/i18n/de.json", "android/native_helpers/build_native_helpers.sh",
 ]
-GLOBS = ["docs/screenshots/*.png", "android/native_helpers/*.c", "android/app/src/main/res/**/*.xml",
+GLOBS = ["android/benchmark/src/main/java/**/*.kt", "android/app/src/main/assets/desktop.html", "android/app/src/main/assets/math/*.css", "android/app/src/main/assets/math/*.js",
+         "android/app/src/main/assets/math/fonts/*.woff2", "android/app/src/main/assets/math/LICENSE",
+         "android/app/src/main/assets/textmate/**/*.json", "android/app/src/testDebug/java/**/*.kt",
+         "android/engine/src/**/*.kt","docs/screenshots/*.png", "android/native_helpers/*.c", "android/app/src/main/res/**/*.xml",
          "android/app/src/main/res/**/*.png", "android/app/src/main/java/**/*.kt",
-         "android/app/src/test/java/**/*.kt"]
+         "android/app/src/test/java/**/*.kt", "android/app/src/androidTest/java/**/*.kt", "android/app/src/main/assets/pty/*"]
 SENSITIVE = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----[ \t]*\n|(?:ghp_|sk-proj-|AIza)[a-zA-Z0-9_-]{26,}"
     r"|(?:storePassword|keyPassword)\s*=\s*[\"']|AKIA[A-Z0-9]{16}"
@@ -40,7 +49,7 @@ def export():
             if src.resolve() != src or not src.is_file():
                 raise ValueError(f"Missing or linked input: {src.name}")
             target = stage / src.relative_to(ROOT)
-            if src.suffix not in {".jar", ".png"} and SENSITIVE.search(src.read_text(encoding="utf-8")):
+            if src.suffix not in {".jar", ".png", ".woff2"} and SENSITIVE.search(src.read_text(encoding="utf-8")):
                 raise ValueError(f"Review potential private data in {src.relative_to(ROOT)}")
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, target)

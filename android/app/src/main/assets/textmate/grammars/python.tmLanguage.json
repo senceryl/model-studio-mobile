@@ -1,0 +1,17 @@
+{
+  "name": "Python",
+  "scopeName": "source.python",
+  "patterns": [
+    { "name": "comment.line.number-sign.python", "match": "#.*$" },
+    { "name": "string.quoted.triple.python", "begin": "\"\"\"", "end": "\"\"\"" },
+    { "name": "string.quoted.triple.single.python", "begin": "'''", "end": "'''" },
+    { "name": "string.quoted.double.python", "begin": "[fFrRbBuU]?\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.python", "match": "\\\\." }] },
+    { "name": "string.quoted.single.python", "begin": "[fFrRbBuU]?'", "end": "'", "patterns": [{ "name": "constant.character.escape.python", "match": "\\\\." }] },
+    { "name": "entity.name.tag.decorator.python", "match": "@[A-Za-z_][A-Za-z0-9_.]*" },
+    { "name": "keyword.control.python", "match": "\\b(and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|while|with|yield)\\b" },
+    { "name": "constant.language.python", "match": "\\b(True|False|None|Ellipsis|NotImplemented)\\b" },
+    { "name": "constant.numeric.python", "match": "\\b(0x[0-9a-fA-F_]+|0b[01_]+|0o[0-7_]+|[0-9][0-9_]*(\\.[0-9_]+)?([eE][+-]?[0-9_]+)?j?)\\b" },
+    { "name": "entity.name.type.python", "match": "\\b[A-Z][A-Za-z0-9_]*\\b" },
+    { "name": "entity.name.function.python", "match": "\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Markdown",
+  "scopeName": "text.html.markdown",
+  "patterns": [
+    { "name": "keyword.control.heading.markdown", "match": "^#{1,6}\\s+.*$" },
+    { "name": "string.quoted.code.fenced.markdown", "begin": "^```", "end": "^```" },
+    { "name": "string.quoted.code.inline.markdown", "match": "`[^`]+`" },
+    { "name": "entity.name.function.bold.markdown", "match": "\\*\\*[^*]+\\*\\*" },
+    { "name": "comment.quote.markdown", "match": "^>.*$" },
+    { "name": "entity.name.tag.link.markdown", "match": "\\[[^\\]]+\\]\\([^)]+\\)" }
+  ]
+}

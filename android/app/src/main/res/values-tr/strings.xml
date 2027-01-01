@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Model Studio</string>
+    <string name="a11y_navigate_back">Geri dön</string>
+    <string name="a11y_open_drawer">Çalışma alanları ve sohbetleri aç</string>
+    <string name="a11y_send_prompt">İstemi gönder</string>
+    <string name="a11y_stop_generation">Üretimi durdur</string>
+    <string name="a11y_editor_surface">Kod düzenleyici</string>
+    <string name="a11y_terminal_surface">Etkileşimli terminal</string>
+    <string name="navigation_service">Model Studio gezinme</string>
+    <string name="navigation_service_description">Model Studio içinde dokunduğunuz Geri, Ana ekran veya Son uygulamalar düğmesini çalıştırır. Ekran içeriğini okuyamaz.</string>
+</resources>

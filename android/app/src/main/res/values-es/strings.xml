@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Model Studio</string>
+    <string name="a11y_navigate_back">Volver</string>
+    <string name="a11y_open_drawer">Abrir espacios de trabajo y conversaciones</string>
+    <string name="a11y_send_prompt">Enviar solicitud</string>
+    <string name="a11y_stop_generation">Detener generación</string>
+    <string name="a11y_editor_surface">Editor de código</string>
+    <string name="a11y_terminal_surface">Terminal interactiva</string>
+    <string name="navigation_service">Navegación de Model Studio</string>
+    <string name="navigation_service_description">Ejecuta Atrás, Inicio o Aplicaciones recientes al pulsar el botón correspondiente en Model Studio. Este servicio no puede leer el contenido de la pantalla.</string>
+</resources>

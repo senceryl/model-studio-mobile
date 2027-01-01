@@ -14,5 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AntigravityMobile"
+rootProject.name = "ModelStudioMobile"
 include(":app")
+include(":engine")
+if (providers.gradleProperty("benchmark").orNull == "true") include(":benchmark")

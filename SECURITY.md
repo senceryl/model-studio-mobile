@@ -18,7 +18,7 @@ Because AI coding agents can read files, execute commands, control an in-app Web
   - Release signing keys (`*.jks`, `signing.properties`), OAuth tokens, and personal data are excluded from version control and from the clean public export (`scripts/prepare-github.py` + `scripts/check-public-tree.py`).
 - **Paid API Budgets & Remote Control:**
   - Paid API usage in Multi-Agent Team mode requires explicit per-room opt-in, configured token rates, and a USD budget cap.
-  - Web/LAN remote access is disabled by default and PIN-protected when enabled.
+  - The app no longer hosts a Web/LAN dashboard. Antigravity’s official remote control is optional.
 
 ## Reporting a Vulnerability
 

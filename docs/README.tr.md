@@ -4,11 +4,17 @@
 
 # Model Studio · Android ARM64
 
-**6.7.2** · [English](../README.md) · **Türkçe** · [简体中文](README.zh.md)
+**7.0.0-dev.14** · [English](../README.md) · **Türkçe** · [简体中文](README.zh.md) · [Güncelleme Günlüğü](../CHANGELOG.md)
 
 <p align="center">
   <img src="screenshots/hero-showcase.png" alt="Model Studio Android ARM64 Tanıtım Görseli" width="100%" />
 </p>
+
+## Uzun görevleri sürdürme
+
+Sohbetin altındaki sayaç, ilk mesajdan önce de görünür. Uygulama üst sınırı 512.000 tokendir. Sağlayıcı daha küçük bir kapasite bildirdiğinde bu değer kullanılır. Sınıra yaklaşan yeni bir turdan önce veya `/compact` komutuyla model bir devam özeti hazırlar. Uzun geçmişlerde özetleme birden fazla model çağrısı gerektirebilir ve kotadan düşebilir.
+
+**Ayarlar → Ortam** bölümünden Ubuntu motorunu seçebilirsiniz. Otomatik mod, root izni verildiyse Chroot dener. Hazırlık başarısız olursa PRoot kullanılır. CLI görevleri ayrı bir ön plan servisinde çalışır. Arayüz süreci yeniden açıldığında aynı sohbetten şifreli olay günlüğüne bağlanılır. Zorla durdurma veya cihazın yeniden başlatılması görevleri sonlandırabilir.
 
 ## Ekran Görüntüleri
 
@@ -47,9 +53,9 @@
 
 ## İlk kullanım
 
-Uygulama ilk açılışta dar, dengeli ve geniş erişim seçeneklerini sunar. Geniş erişim önceden seçilidir. Seçiminizi onayladıktan sonra çalışma alanı açılır. Uygulama desteklenen cihaz dilini seçer. Diğer dillerde İngilizce açılır. İlk ekrandan veya Ayarlar bölümünden Türkçe, İngilizce ve basitleştirilmiş Çince arasında geçiş yapabilirsiniz. Dosya içerikleri, eski sohbetler ve sağlayıcı yanıtları özgün dilinde kalır.
+Uygulama ilk açılışta dar, dengeli ve geniş erişim seçeneklerini sunar. Geniş erişim önceden seçilidir. Seçiminizi onayladıktan sonra çalışma alanı açılır. Uygulama desteklenen cihaz dilini seçer. Diğer dillerde İngilizce açılır. İlk ekrandan veya Ayarlar bölümünden Türkçe, İngilizce, basitleştirilmiş Çince, Almanca ve İspanyolca arasında geçiş yapabilirsiniz. Dosya içerikleri, eski sohbetler ve sağlayıcı yanıtları özgün dilinde kalır.
 
-**Yalnızca güvendiğiniz projeleri açın.** Geniş erişimde Antigravity düzenlemeleri ve araçları otomatik kabul edebilir, internete ve proje dışına erişebilir. Codex PRoot içinde tam erişimle, Claude izinleri atlayarak, OpenCode ise `build --auto` ile başlar. Yeni ekip odalarında otomatik görev devri açıktır. Ekip, proje dosyalarına değişiklikleri onayınızla uygular. Ücretli API ve uzaktan erişim ayrıca etkinleştirilir. Güvenlik ayrıntıları için [SECURITY.md](../SECURITY.md) dosyasına bakın.
+**Yalnızca güvendiğiniz projeleri açın.** Geniş erişimde Antigravity düzenlemeleri ve araçları otomatik kabul edebilir, internete ve proje dışına erişebilir. Codex PRoot içinde tam erişimle, Claude izinleri atlayarak, OpenCode ise `build --auto` ile başlar. Yeni ekip odalarında otomatik görev devri açıktır. Yazma yetkisi olan ekip ajanları çakışmayan değişiklikleri proje içinde otomatik kaydeder. Bu işlem görev devri ayarından bağımsızdır. Çakışmaları sohbette inceleyebilir, son kaydı sohbetten veya görev panosundan geri alabilirsiniz. Ücretli API ve uzaktan erişim ayrıca etkinleştirilir. Güvenlik ayrıntıları için [SECURITY.md](../SECURITY.md) dosyasına bakın.
 
 Önceden kaydedilen seçimler korunur. Mevcut kurulumlarda **Ayarlar → Çalışma modları → Erişim profili seç** seçeneğiyle bu ayarlara geçebilirsiniz. Sağlayıcı kısıtlamaları ve Android izinleri geçerlidir.
 
@@ -72,9 +78,14 @@ Uygulama ilk açılışta dar, dengeli ve geniş erişim seçeneklerini sunar. G
 
 - **Birleşik Çoklu Sağlayıcı IDE:** Üst çubuktan veya `/codex`, `/claude`, `/agy`, `/opencode`, `/team` komutlarıyla anında sağlayıcı değiştirme; zorunlu başlangıç girişi olmadan doğrudan açılış.
 - **Birleşik Model & Efor Seçici:** Antigravity, Codex, Claude ve OpenCode için aynı genişletilebilir model kartı, model bazlı akıl yürütme eforları, canlı 5 saatlik/haftalık kota görünümü ve `Varsayılan Ajan Yap` desteği.
-- **Ortak Ekip & Canlı Ajan Ofisi:** Bağlı ajanlar aynı proje bağlamı, görev devri, satır bazlı birleştirme/geri alma ve bütçe sınırı altında birlikte çalışır; hem ana ajan hem alt ajanlar aktif yetkileri kapsamında canlı araçları (`device-ctl`, `browser-ctl`, kabuk) kullanabilir.
+- **Ortak Ekip & Canlı Ajan Ofisi:** Bağlı ajanlar aynı proje bağlamı, görev devri, satır bazlı birleştirme/geri alma ve bütçe sınırı altında birlikte çalışır; hem ana ajan hem alt ajanlar aktif yetkileri kapsamında canlı araçları (`device-ctl`, `browser-ctl`, kabuk) kullanabilir. Normal bir sohbetten Ekip moduna geçildiğinde mevcut sohbet korunur ve yeni bir Ekip odası açılır.
+- **Mesaj Saatleri & Yan Soru Paneli (`/btw`, Beta):** Kullanıcı ve ajan mesajlarında yerel gönderim saati (`HH:mm`) gösterilir; ana sohbeti bölmeden hızlı yan sorular sormak için izole `/btw` *(Beta)* penceresi bulunur.
 - **Uygulama İçi Yan Ekran Tarayıcı (`browser-ctl`):** Sohbet yanında bölünmüş WebView önizlemesi; desteklenen yerel CLI ve ekip oturumları `browser-ctl` ile sayfayı açıp inceleyebilir.
 - **Android Cihaz Kontrolü (`device-ctl`):** Root veya Shizuku yetkisi aktifken tüm yerel CLI ajanları (`Antigravity`, `Codex`, `Claude`, `OpenCode`) tekli sohbette ve Ortak Ekip içinde ekran görüntüsü, UI ağacı, dokunma/kaydırma ve yetkili kabuk komutları çalıştırabilir.
+- **Sora Kod Düzenleyici, TextMate & LSP:** 12 çevrimdışı TextMate dil grameri, 4 tema (`studio-dark`, `studio-light`, `tokyo-night`, `dracula`), 12 sekmeye kadar çoklu sekme ve yakınlaştırma hafızası, şifreli çökme kurtarma, dosyalar arası LSP tanım atlaması ve tam Git akışı (`stage`/`unstage`/`discard`/`commit`/`push`/`pull`/`fetch`/`stash`/dal/geçmiş + ajan öncesi geri alma noktası).
+- **Şifreli Veri Tabanı, Biyometrik Kapı & Gizlilik:** `conversations.db` Android Keystore AES-256-GCM ile satır düzeyinde şifrelenir; `device-ctl` ayrıcalıklı komutları isteğe bağlı biyometrik/cihaz kilidi onayı ve denetim günlüğüyle korunur; yan ekran tarayıcı parola ve oturum çerezlerini sızdırmaz.
+- **Zamanlayıcı (`/schedule`, Beta) & Oturum Devri (Handoff):** Uygulama içi 5 alanlı Cron ve tek seferlik zamanlanmış görevler (`/schedule`, *Beta* — kullanıcı ve ajan tarafından sohbete bağlı otomasyon kurma desteğiyle), telefon ↔ PC/VPS arası SHA-256 bütünlük doğrulamalı oturum devri (`/handoff`) ve eklenti/kanca manifest doğrulaması.
+- **Etkileşimli Yerel PTY, Kablosuz ADB & Çevrimdışı Araçlar:** 16 KB hizalı yerel PTY ve çevrimdışı `xterm.js` uyumlu çok sekmeli terminal, uygulama içi Kablosuz ADB eşleştirme, çevrimdışı KaTeX matematik görünümü, sesli okuma/dikte ve isteğe bağlı yerel çevrimdışı asistan.
 - **İsteğe Bağlı CLI Kurucu (APK'da Kapalı İkili Yok):** **Antigravity**, **Codex**, **Claude Code** ve **OpenCode** CLI'ları doğrudan kendi resmî kaynaklarından SHA-512 doğrulamasıyla cihazda kurulur ve güncellenir. Açık kaynaklı Termux/Ubuntu/PRoot bildirimleri için [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) dosyasına bakın.
 
 ## Çalışma Modları

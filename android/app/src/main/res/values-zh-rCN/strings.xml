@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Model Studio</string>
+    <string name="a11y_navigate_back">返回</string>
+    <string name="a11y_open_drawer">打开工作区与对话</string>
+    <string name="a11y_send_prompt">发送消息</string>
+    <string name="a11y_stop_generation">停止生成</string>
+    <string name="a11y_editor_surface">代码编辑器</string>
+    <string name="a11y_terminal_surface">交互式终端</string>
+    <string name="navigation_service">Model Studio 导航</string>
+    <string name="navigation_service_description">仅在点按 Model Studio 中的按钮时执行返回、主屏幕或最近使用的应用操作。无法读取屏幕内容。</string>
+</resources>

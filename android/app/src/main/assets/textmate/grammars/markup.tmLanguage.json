@@ -1,0 +1,11 @@
+{
+  "name": "XML / HTML",
+  "scopeName": "text.xml",
+  "patterns": [
+    { "name": "comment.block.xml", "begin": "<!--", "end": "-->" },
+    { "name": "string.quoted.double.xml", "begin": "\"", "end": "\"" },
+    { "name": "string.quoted.single.xml", "begin": "'", "end": "'" },
+    { "name": "entity.name.tag.xml", "match": "</?[A-Za-z_][A-Za-z0-9_.:-]*" },
+    { "name": "support.type.property-name.xml", "match": "\\b[A-Za-z_][A-Za-z0-9_.:-]*(?=\\s*=)" }
+  ]
+}

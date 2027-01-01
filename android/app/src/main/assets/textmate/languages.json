@@ -1,0 +1,16 @@
+{
+  "languages": [
+    { "grammar": "textmate/grammars/kotlin.tmLanguage.json", "name": "kotlin", "scopeName": "source.kotlin" },
+    { "grammar": "textmate/grammars/typescript.tmLanguage.json", "name": "typescript", "scopeName": "source.ts" },
+    { "grammar": "textmate/grammars/python.tmLanguage.json", "name": "python", "scopeName": "source.python" },
+    { "grammar": "textmate/grammars/json.tmLanguage.json", "name": "json", "scopeName": "source.json" },
+    { "grammar": "textmate/grammars/yaml.tmLanguage.json", "name": "yaml", "scopeName": "source.yaml" },
+    { "grammar": "textmate/grammars/shell.tmLanguage.json", "name": "shell", "scopeName": "source.shell" },
+    { "grammar": "textmate/grammars/markdown.tmLanguage.json", "name": "markdown", "scopeName": "text.html.markdown" },
+    { "grammar": "textmate/grammars/cfamily.tmLanguage.json", "name": "cfamily", "scopeName": "source.cpp" },
+    { "grammar": "textmate/grammars/rust.tmLanguage.json", "name": "rust", "scopeName": "source.rust" },
+    { "grammar": "textmate/grammars/go.tmLanguage.json", "name": "go", "scopeName": "source.go" },
+    { "grammar": "textmate/grammars/markup.tmLanguage.json", "name": "markup", "scopeName": "text.xml" },
+    { "grammar": "textmate/grammars/css.tmLanguage.json", "name": "css", "scopeName": "source.css" }
+  ]
+}

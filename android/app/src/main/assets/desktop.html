@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="@LANG@"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model Studio</title>
+<style>
+:root{color-scheme:dark;--ink:#f5f1ec;--muted:#bab6b0;--accent:#ff9667;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#151617;color:var(--ink)}
+main{display:flex;flex-direction:column;margin:auto;max-width:880px;padding:0 24px;height:100dvh}
+header{display:flex;align-items:center;gap:14px;padding:22px 0;border-bottom:1px solid #38383b}
+b{font-size:17px}small{color:var(--muted)}header span{flex:1}strong{color:var(--accent)}
+section{flex:1;overflow-y:auto;scrollbar-color:#444 transparent;padding-right:12px}
+article{margin:22px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+article small{display:block;color:var(--accent);font-weight:650;margin-bottom:6px}
+.user{border-left:3px solid #525255;padding:5px 18px}.user small{color:var(--muted)}
+#pair{max-width:460px;margin:18vh auto}h1{font-size:clamp(23px,4vw,32px);letter-spacing:-.7px}
+input,textarea,button{font:inherit;font-size:15px;color:inherit;border:1px solid #424249;border-radius:14px;padding:13px 16px;background:#242629}
+input,textarea{width:100%;display:block;resize:vertical;outline:none}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent)}
+button{border:0;cursor:pointer;font-weight:650;background:var(--accent);color:#301509}
+form{display:flex;gap:10px;align-items:center}footer{padding:18px 0;border-top:1px solid #38383b}
+#status{font-size:14px;min-height:24px;color:var(--muted);margin:8px 0}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<header><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#fc8550"/><path d="M10 29V12l10 12 10-12v17" fill="none" stroke="#211811" stroke-linejoin="round" stroke-width="4.2"/></svg>
+<b>Model Studio</b><span></span><small id="provider"></small><strong id="connection"></strong></header>
+<section id="pair"><h1 id="title"></h1><p id="description"></p>
+<form id="join"><input id="code" autocomplete="off" type="password" maxlength="32" inputmode="numeric" required><button id="connect"></button></form>
+</section>
+<section id="thread" role="log" hidden></section>
+<div role="status" id="status"></div>
+<footer hidden id="footer"><form id="compose"><textarea id="draft" maxlength="2000" rows="2" required></textarea><button id="offer"></button></form></footer>
+</main>
+<script>
+'use strict';
+const t=({
+ tr:["Sohbete bağlan","Model Studio’da görünen eşleştirme kodunu girin.","Eşleştirme kodu","Bağlan","Canlı","Siz","Telefona taslak önerin","Öner","Telefonda onay bekliyor.","Bağlantı kapalı veya kod geçersiz.","Taslak alınamadı. Telefondaki bekleyen öneriyi kontrol edin."],
+ en:["Connect to chat","Enter the pairing code shown in Model Studio.","Pairing code","Connect","Live","You","Suggest a draft on your phone","Suggest","Waiting for confirmation on your phone.","Disconnected or invalid code.","Could not offer draft. Check pending suggestions on the phone."],
+ de:["Chat verbinden","Gib den Kopplungscode aus Model Studio ein.","Kopplungscode","Verbinden","Live","Du","Entwurf auf dem Smartphone vorschlagen","Vorschlagen","Bestätigung auf dem Smartphone ausstehend.","Getrennt oder ungültiger Code.","Vorschlag fehlgeschlagen. Prüfe offene Vorschläge auf dem Smartphone."],
+ es:["Conectar al chat","Introduce el código de enlace que aparece en Model Studio.","Código de enlace","Conectar","En vivo","Tú","Proponer un borrador en el teléfono","Proponer","Falta la confirmación en el teléfono.","Conexión cerrada o código incorrecto.","Comprueba si hay propuestas pendientes en el teléfono."],
+ zh:["连接到聊天","输入 Model Studio 上显示的配对码。","配对码","连接","实时","你","向手机发送草稿建议","建议","正在等待手机确认。","连接已关闭或配对码无效。","无法发送草稿，请检查手机上待处理的建议。"]
+})[document.documentElement.lang];
+const el=id=>document.getElementById(id);
+for(const [id,index] of Object.entries({title:0,description:1,connect:3,offer:7})) el(id).textContent=t[index];
+for(const [id,index] of Object.entries({code:2,draft:6})){el(id).placeholder=t[index];el(id).setAttribute("aria-label",t[index])}
+let code='',last='',timer=0;
+const call=(path,init={})=>fetch(path,{...init,cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+code}});
+function visible(live){
+ el('pair').hidden=live;el('thread').hidden=el('footer').hidden=!live;
+ el('connection').textContent=live?t[4]:'';
+}
+function disconnect(){
+ clearTimeout(timer);code=last='';visible(false);
+ el('thread').replaceChildren();el('provider').textContent='';el('draft').value='';el('status').textContent=t[9];
+}
+function render(data){
+ const body=el('thread'),end=body.scrollHeight-body.scrollTop-body.clientHeight<80;
+ el('provider').textContent=data.provider;
+ body.replaceChildren(...data.messages.map(item=>{
+  const post=document.createElement('article'),author=document.createElement('small');
+  post.className=item.role;author.textContent=item.role==='user'?t[5]:data.provider;
+  post.append(author,document.createTextNode(item.text));return post
+ }));
+ if(end)body.scrollTop=body.scrollHeight;
+}
+async function poll(){
+ try{
+  const response=await call('/messages');if(!response.ok)throw Error();
+  const raw=await response.text();visible(true);
+  if(raw!==last){render(JSON.parse(raw));last=raw}
+  timer=setTimeout(poll,1200)
+ }catch{disconnect()}finally{el('connect').disabled=false}
+}
+el('join').onsubmit=event=>{
+ event.preventDefault();code=el('code').value.replace(/\s/g,'');el('code').value='';el('status').textContent='';
+ el('connect').disabled=true;poll();
+};
+el('compose').onsubmit=async event=>{
+ event.preventDefault();const text=el('draft').value.trim();if(!text)return;
+ try{const r=await call('/draft',{method:'POST',body:text});if(!r.ok)throw Error();
+ el('draft').value='';el('status').textContent=t[8]}catch{el('status').textContent=t[10]}
+};
+window.addEventListener('pagehide',disconnect);
+</script></body></html>
