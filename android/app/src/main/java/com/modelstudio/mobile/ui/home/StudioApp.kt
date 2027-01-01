@@ -296,6 +296,7 @@ fun StudioApp(viewModel: IdeViewModel) {
         studio.data.rooms.filter { it.project == studio.room.project && it.messages.isNotEmpty() }
             .map { it.conversation(state.activeWorkspace) }
     }
+    var showContext by rememberSaveable { mutableStateOf(false) }
     val reading = remember(state.messages, state.activeProvider, state.contextUsedTokens, state.contextWindowTokens, studio.data) {
         state.contextReading(studio.data)
     }
@@ -682,6 +683,8 @@ fun StudioApp(viewModel: IdeViewModel) {
                                                 style = MaterialTheme.typography.labelMedium)
                                         }
                                         DropdownMenu(expanded = visible, onDismissRequest = { visible = false }) {
+                                            DropdownMenuItem(text = { Text(uiText("Bağlam kullanımı")) },
+                                                onClick = { visible = false; showContext = true })
                                             if (state.sessionTotalTokens > 0) Text(uiText("Harcanan: {0} token", state.sessionTotalTokens), Modifier.padding(16.dp))
                                             Text(uiText("Bağlam: {0}", reading.value + if (reading.limit > 0) " / ${reading.limit}" else " token"), Modifier.padding(16.dp))
                                             if (reading.estimated) Text(uiText("Metin bağlamı tahminidir. Sağlayıcı kesin kullanım bildirmedi."),
@@ -803,8 +806,8 @@ fun StudioApp(viewModel: IdeViewModel) {
                                         onRestartEngine = { viewModel.refreshChatEngine(true) },
                                         onStopEngine = { if (state.activeProvider == ActiveProvider.AGY) viewModel.stopEngineOnly() else viewModel.cancelActiveTurn() },
                                         onSoftReconnectEngine = { viewModel.refreshChatEngine(false) },
-                                        windowLabel = uiText("Bağlam: {0}", reading.value + " / " +
-                                            if (reading.limit in 1L..511999L) reading.capacity else "512k"),
+                                        windowLabel = uiText("Bağlam: {0}", reading.value + " / 512k"),
+                                        onWindowDetails = { showContext = true },
                                         onOpenPreviewUrl = { viewModel.openPreviewWithUrl(it) },
                                         officeDesks = state.liveOfficeDesks,
                                         officeBoardMessages = state.officeBoardMessages,
@@ -1107,6 +1110,9 @@ fun StudioApp(viewModel: IdeViewModel) {
 
     LaunchedEffect(state.activeSessionId, state.activeWorkspace, state.btwOwner) {
         if (state.btwOwner.isNotEmpty() && state.btwOwner != state.sideKey()) viewModel.detachSide()
+    }
+    if (showContext) ContextPanel(state, reading, studio.data.room()?.board.orEmpty().sumOf { it.report.length.toLong() }) {
+        showContext = false
     }
     if (state.showSchedule) SchedulePanel(viewModel, state)
 

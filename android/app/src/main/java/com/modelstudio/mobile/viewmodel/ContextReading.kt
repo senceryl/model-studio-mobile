@@ -3,7 +3,7 @@ package com.modelstudio.mobile.viewmodel
 import com.modelstudio.mobile.data.ActiveProvider
 import com.modelstudio.mobile.studio.StudioData
 
-internal data class ContextReading(val count: Long, val limit: Long = 0, val estimated: Boolean = false) {
+internal data class ContextReading(val count: Long, val limit: Long = MAX_CONTEXT, val estimated: Boolean = false) {
     val value get() = (if (estimated) "≈" else "") + count
     val capacity get() = limit.takeIf { it > 0 }?.toString() ?: "—"
 }

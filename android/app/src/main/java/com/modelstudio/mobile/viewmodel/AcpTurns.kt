@@ -104,6 +104,8 @@ internal class AcpTurns(
             }
 
             if (!ownsTurn()) return
+            var fullHints = ""
+            val hintKey = "agy:$sid:" + (turnModel?.id ?: workspaces.current(targetWs).modelId)
             runCatching {
                 if (turnModel != null) client.setModel(scope, sid, turnModel.id)
                 workspaces.update(targetWs) { snap ->
@@ -120,11 +122,21 @@ internal class AcpTurns(
                     val nonSummaryHistory = history.filterNot { it.id.endsWith("-context") }
                     val freshSession = existingSid == null || fellBackToFreshSession
                     val briefBlock = briefPrefix(request.summary, summaryFromTail, freshSession)
-                    val context = providers.toolContext(sid) + delegation?.prompt().orEmpty() +
+                    fullHints = providers.toolContext(sid)
+                    val instructions = providers.hints.select(if (freshSession) null else hintKey, fullHints)
+                    val delegate = delegation?.promptFor(clean).orEmpty()
+                    workspaces.update(targetWs) { it.copy(messages = it.messages.withPromptSize(instructions, delegate)) }
+                    val context = instructions + delegate +
                         briefBlock +
                         providers.handoff(nonSummaryHistory, ActiveProvider.AGY, freshSession) + history.resumeContext(clean)
                     if (!ownsTurn()) return
-                    client.sendPrompt(scope, sid, clean, imagesToSend, filesToSend, extraDirs, context, turnKey = turn.key)
+                    var attachmentChars = 0
+                    val response = client.sendPrompt(scope, sid, clean, imagesToSend, filesToSend, extraDirs, context,
+                        turnKey = turn.key, measureAttachment = { attachmentChars += it })
+                    if (attachmentChars > 0 && ownsTurn()) workspaces.update(targetWs) {
+                        it.copy(messages = it.messages.withPromptSize(instructions, delegate, attachmentChars))
+                    }
+                    response
                 } finally {
                     if (turns.current(targetWs,turn) && !turn.finishing && turnModel != null &&
                         previousModel.isNotBlank() && client.hasSession(sid)) {
@@ -161,6 +173,7 @@ internal class AcpTurns(
                             } else it
                         }
                     }
+                    if (success) providers.hints.confirm(hintKey, fullHints)
                     if (success && providers.continueDelegation(delegation, targetWs, turn, clean, imagesToSend, filesToSend, extraDirs)) return
                     completeTurn(targetWs, turn, success)
                     StudioEngineService.start(

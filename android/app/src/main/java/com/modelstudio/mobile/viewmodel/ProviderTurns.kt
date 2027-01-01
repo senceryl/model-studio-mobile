@@ -36,6 +36,8 @@ internal class ProviderTurns(
     private val refreshAllProviderQuotas: () -> Unit,
     private val restoreAttachments: (String,List<AttachedFile>,List<AttachedImage>) -> Unit,
 ) : TurnHandler {
+    val hints = SessionHints()
+
     private fun promptMentionsDeviceControl(raw: String): Boolean {
         val text = raw.lowercase()
         return listOf(
@@ -163,6 +165,7 @@ internal class ProviderTurns(
                             snap.copy(messages = snap.messages.updateReply { it.copy(providerLabel = label) })
                         }
                     }
+                    var attachmentChars = 0
                     val basePrompt = withContext(Dispatchers.IO) { UnifiedProviderParser.buildProviderPrompt(
                         rawPrompt = clean,
                         workspacePath = workspaceDir.absolutePath,
@@ -170,6 +173,7 @@ internal class ProviderTurns(
                         extraDirs = extraDirs,
                         includeFileContents = profile.api,
                         hasCliTools = !profile.api && controlServer.port > 0,
+                        measureAttachment = { attachmentChars += it },
                     ) }
                     val toolMode = when {
                         profile.api -> "API"
@@ -181,14 +185,21 @@ internal class ProviderTurns(
                     val existingSession = if (agent == Agent.CODEX) snap?.codexThreadId else snap?.claudeSessionId
                     val needsCliContext = !profile.api && (targetRuntime.capabilities.requiresHistory || existingSession.isNullOrBlank())
                     val briefBlock = briefPrefix(incomingSummary, summaryFromTail, needsCliContext)
-                    val prompt = toolContext(
+                    val fullHints = toolContext(
                         sid = "",
                         team = false,
                         agent = agent,
                         workMode = toolMode,
                         toolsEnabled = targetRuntime.capabilities.toolEvents,
                         probeForDevice = targetRuntime.capabilities.toolEvents && promptMentionsDeviceControl(clean),
-                    ) + delegation?.prompt().orEmpty() + priorMessages.resumeContext(clean) + briefBlock + basePrompt
+                    )
+                    fun hintKey(id: String?) = id?.takeIf { !profile.api && it.isNotBlank() && targetRuntime.capabilities.resume }
+                        ?.let { "$agent:$version:${profile.model}:$it" }
+                    val instructions = hints.select(if (needsCliContext) null else hintKey(existingSession), fullHints)
+                    val delegate = delegation?.promptFor(clean).orEmpty()
+                    val body = delegate + priorMessages.resumeContext(clean) + briefBlock + basePrompt
+                    val prompt = instructions + body
+                    workspaces.update(targetWs) { it.copy(messages = it.messages.withPromptSize(instructions, delegate, attachmentChars)) }
 
                     if (targetRuntime.transport == Transport.API) {
                         transcript.recordCall(targetWs, StepKind.WAITING, "api", uiText("{0} API yanıt bekleniyor...", agent.title), "running")
@@ -228,6 +239,7 @@ internal class ProviderTurns(
                         } else ""
                         val recoveredRequest = request.copy(
                             session = null,
+                            prompt = fullHints + body,
                             context = recoveryBrief + handoff(nonSummaryPrior, provider, always = true),
                         )
                         chatRuntimes.getValue(targetRuntime.transport).execute(recoveredRequest, emitEvent)
@@ -255,9 +267,12 @@ internal class ProviderTurns(
                         transcript.applyProviderUsage(targetWs, runResult.inputTokens, runResult.outputTokens)
                     }
 
-                    val recent = workspaces.current(targetWs).messages.estimateWindow()
+                    if (!runResult.incomplete) hints.confirm(hintKey(runResult.sessionId ?: workspaces.current(targetWs).let {
+                        if (agent == Agent.CODEX) it.codexThreadId else it.claudeSessionId
+                    }), fullHints)
+                    val recent = runResult.windowTokens.takeIf { it > 0 } ?: workspaces.current(targetWs).messages.estimateWindow()
                     workspaces.update(targetWs) { snap ->
-                        snap.copy(contextUsedTokens = maxOf(recent, runResult.inputTokens + runResult.outputTokens),
+                        snap.copy(contextUsedTokens = recent,
                             contextWindowTokens = MAX_CONTEXT)
                     }
                     if (runResult.incomplete) {

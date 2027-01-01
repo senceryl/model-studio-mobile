@@ -107,7 +107,10 @@ internal fun openCodeEvents(obj: JsonObject): List<ProviderStreamEvent> = buildL
             ?.let { add(ProviderStreamEvent.ThinkingDelta(it)) }
         "step_finish" -> {
             val t = part?.get("tokens") as? JsonObject
-            add(ProviderStreamEvent.UsageUpdate(t?.get("input").asLongOrNull() ?: 0,t?.get("output").asLongOrNull() ?: 0))
+            val cache = t?.get("cache") as? JsonObject
+            val input = (t?.get("input").asLongOrNull() ?: 0) + (cache?.get("read").asLongOrNull() ?: 0) +
+                (cache?.get("write").asLongOrNull() ?: 0)
+            add(ProviderStreamEvent.UsageUpdate(input, t?.get("output").asLongOrNull() ?: 0))
         }
         "tool_use" -> {
             val state = part?.get("state") as? JsonObject

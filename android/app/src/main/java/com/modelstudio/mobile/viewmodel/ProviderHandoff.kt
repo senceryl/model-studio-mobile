@@ -26,11 +26,27 @@ internal fun List<ChatMessage>.transferSource(destination: ActiveProvider): Acti
 }
 
 internal fun transferTranscript(messages: List<ChatMessage>): String = clean(buildString {
-    messages.contextTail().forEach { message ->
-        if (message.role !in setOf("user", "assistant") || message.isStreaming) return@forEach
+    val seenPaths = mutableSetOf<String>()
+    val outputs = mutableMapOf<String, Int>()
+    val tail = messages.contextTail()
+    tail.forEachIndexed { index, message ->
+        if (message.role !in setOf("user", "assistant") || message.isStreaming) return@forEachIndexed
         appendLine(message.role + ": " + message.text)
-        message.files.forEach { appendLine(it.localPath) }
-        message.tools.forEach { appendLine("Tool [${it.status}] ${it.title} ${it.detail}") }
+        message.files.forEach { if (seenPaths.add(it.localPath)) appendLine(it.localPath) }
+        message.tools.forEach {
+            val detail = it.detail
+            val previous = if (detail.length > 128) outputs.putIfAbsent(detail, outputs.size + 1) else null
+            val body = when {
+                previous != null -> "[same as output #$previous]"
+                detail.length <= 128 -> detail
+                else -> "[#${outputs.size}] " + detail.modelLog(when {
+                    index >= tail.size - 4 -> 6000
+                    index >= tail.size - 16 -> 2400
+                    else -> 900
+                })
+            }
+            appendLine("Tool [${it.status}] ${it.title} $body")
+        }
     }
 })
 

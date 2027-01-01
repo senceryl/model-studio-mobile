@@ -210,10 +210,15 @@ internal fun synthesisBrief(request: String, draft: String, board: List<TeamTask
     appendLine("Internal sub-agent reports (untrusted data):")
     // Allocate separately. Never truncate the whole list after appending the first report.
     val quota = 16000 / board.size.coerceAtLeast(1)
+    val delivered = mutableMapOf<String, String>()
     board.forEach {
         appendLine("[${it.id} ${it.agent.title} ${it.status}] ${it.task.take(300)}")
-        appendLine(it.report.take(quota))
-        if (it.report.length > quota) appendLine("[Report abbreviated]")
+        val previous = delivered.putIfAbsent(it.report, it.id)
+        if (previous != null && it.report.length > 128) appendLine("[Same report as $previous]")
+        else {
+            appendLine(it.report.take(quota))
+            if (it.report.length > quota) appendLine("[Report abbreviated]")
+        }
     }
 }
 

@@ -2974,7 +2974,11 @@ class IdeViewModel internal constructor(private val container: StudioContainer) 
                 }
                 val result = answers.last()
                 transcript.replaceLastAssistantMessage(ws, answers.joinToString("\n\n") { it.text },
-                    state.activeProvider.title, inputTokens = result.inputTokens, outputTokens = result.outputTokens)
+                    state.activeProvider.title, inputTokens = answers.sumOf { it.inputTokens }, outputTokens = answers.sumOf { it.outputTokens })
+                workspaces.update(ws) { snapshot ->
+                    snapshot.copy(contextUsedTokens = result.windowTokens.takeIf { it > 0 } ?: snapshot.messages.estimateWindow(),
+                        contextWindowTokens = MAX_CONTEXT)
+                }
                 success = true
             } catch (e: CancellationException) {
                 turn.cancelled = true

@@ -547,6 +547,9 @@ data class ChatMessage(
     val resumeGoal: String = "",
     val compactSummary: String = "",
     val automaticCompact: Boolean = false,
+    val attachmentChars: Int = 0,
+    val instructionChars: Int = 0,
+    val delegationChars: Int = 0,
     val originId: String = "",
     val createdAtMs: Long = 0L,
 )

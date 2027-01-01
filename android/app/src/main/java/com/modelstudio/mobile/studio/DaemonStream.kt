@@ -14,6 +14,7 @@ internal suspend fun CliRun.replay(file: File, emit: (Agent, ProviderStreamEvent
         var decoder: CliTurnStream? = null
         val text = StringBuilder()
         var session: String? = null
+        var lastStep = 0L
         var input = 0L
         var output = 0L
         var failure: String? = null
@@ -42,6 +43,7 @@ internal suspend fun CliRun.replay(file: File, emit: (Agent, ProviderStreamEvent
                             is ProviderStreamEvent.SessionId -> session = item.id
                             is ProviderStreamEvent.Failure -> failure = item.message
                             is ProviderStreamEvent.UsageUpdate -> {
+                                lastStep = item.windowAfter(lastStep)
                                 input = usageTotal(selected, input, item.inputTokens)
                                 output = usageTotal(selected, output, item.outputTokens)
                             }
@@ -56,7 +58,8 @@ internal suspend fun CliRun.replay(file: File, emit: (Agent, ProviderStreamEvent
         checkCliResult(selected, code, text.toString(), failure, stderr)
         check(!requireNotNull(decoder).expectingCompletion) { uiText("{0} CLI çıktısı tamamlanmadan akış kesildi.", selected.title) }
         check(text.isNotBlank()) { uiText("{0} CLI yanıt vermedi.", selected.title) }
-        ProviderRunResult(text = text.toString(), sessionId = session, inputTokens = input, outputTokens = output)
+        ProviderRunResult(text = text.toString(), sessionId = session, inputTokens = input, outputTokens = output,
+            windowTokens = lastStep)
     }
 
 internal suspend fun CliRun.teamOutput(agent: Agent, builder: ProcessBuilder, prompt: String, feed: TeamCliFeed?): String {

@@ -64,10 +64,14 @@ internal sealed interface ProviderStreamEvent {
         val inputTokens: Long,
         val outputTokens: Long,
         val costMicroUsd: Long? = null,
+        val turnTotal: Boolean = false,
     ) : ProviderStreamEvent
     data class StatusText(val label: String) : ProviderStreamEvent
     data class Failure(val message: String) : ProviderStreamEvent
 }
+
+internal fun ProviderStreamEvent.UsageUpdate.windowAfter(previous: Long): Long =
+    if (!turnTotal && inputTokens > 0) inputTokens + outputTokens else previous
 
 internal data class ProviderRunResult(
     val text: String,
@@ -76,6 +80,8 @@ internal data class ProviderRunResult(
     val outputTokens: Long = 0L,
     val costMicroUsd: Long? = null,
     val incomplete: Boolean = false,
+    // Last inference only. The other counters describe work across the turn.
+    val windowTokens: Long = inputTokens + outputTokens,
 )
 
 internal object UnifiedProviderParser {
@@ -445,7 +451,9 @@ internal object UnifiedProviderParser {
                 }
                 val usage = msg?.get("usage").asJsonObjectOrNull()
                 if (usage != null) {
-                    val inTok = usage["input_tokens"].asLongOrNull() ?: 0L
+                    val inTok = (usage["input_tokens"].asLongOrNull() ?: 0L) +
+                        (usage["cache_read_input_tokens"].asLongOrNull() ?: 0L) +
+                        (usage["cache_creation_input_tokens"].asLongOrNull() ?: 0L)
                     val outTok = usage["output_tokens"].asLongOrNull() ?: 0L
                     if (inTok > 0L || outTok > 0L) {
                         events.add(ProviderStreamEvent.UsageUpdate(inTok, outTok))
@@ -484,10 +492,12 @@ internal object UnifiedProviderParser {
                 val resText = root.str("result")
                 val usage = root["usage"].asJsonObjectOrNull()
                 if (usage != null) {
-                    val inTok = usage["input_tokens"].asLongOrNull() ?: 0L
+                    val inTok = (usage["input_tokens"].asLongOrNull() ?: 0L) +
+                        (usage["cache_read_input_tokens"].asLongOrNull() ?: 0L) +
+                        (usage["cache_creation_input_tokens"].asLongOrNull() ?: 0L)
                     val outTok = usage["output_tokens"].asLongOrNull() ?: 0L
                     if (inTok > 0L || outTok > 0L) {
-                        events.add(ProviderStreamEvent.UsageUpdate(inTok, outTok))
+                        events.add(ProviderStreamEvent.UsageUpdate(inTok, outTok, turnTotal = true))
                     }
                 }
                 if (isErr) {
@@ -508,6 +518,7 @@ internal object UnifiedProviderParser {
         extraDirs: List<String> = emptyList(),
         includeFileContents: Boolean = false,
         hasCliTools: Boolean = false,
+        measureAttachment: (Int) -> Unit = {},
     ): String {
         val trimmed = rawPrompt.trim()
         val cmdToken = if (trimmed.startsWith("/")) trimmed.substringBefore(' ').substringBefore('\n').lowercase() else ""
@@ -592,14 +603,22 @@ internal object UnifiedProviderParser {
             if (attachedFiles.isNotEmpty()) {
                 appendLine(uiText("Ekli dosyalar:"))
                 var remaining = API_TEXT_BYTES
+                val seen = mutableMapOf<String, String>()
                 attachedFiles.forEach { f ->
                     appendLine(if (includeFileContents) "- ${f.displayName}" else "- ${f.displayName} (${f.localPath})")
                     if (includeFileContents && !f.isImage) {
-                        val content = documentText(f,remaining)
+                        val content = documentText(f, API_TEXT_BYTES)
+                        val previous = seen.putIfAbsent(content, f.displayName)
+                        if (previous != null) {
+                            appendLine("[Same content as $previous]")
+                            return@forEach
+                        }
                         remaining -= content.toByteArray().size
                         require(remaining >= 0) { API_FILE_HINT }
                         appendLine("```")
-                        appendLine(clean(content))
+                        val safe = clean(content)
+                        measureAttachment(safe.length)
+                        appendLine(safe)
                         appendLine("```")
                     }
                 }
@@ -687,6 +706,7 @@ internal class UnifiedProviderRunner(
         val readError = AtomicReference<Throwable?>(null)
         val capturedSessionId = AtomicReference<String?>(null)
         val accumulatedText = StringBuffer()
+        val lastStep = AtomicLong(0L)
         val inputTokens = AtomicLong(0L)
         val outputTokens = AtomicLong(0L)
         val streamError = AtomicReference<String?>(null)
@@ -739,6 +759,7 @@ internal class UnifiedProviderRunner(
                                     }
                                 }
                                 is ProviderStreamEvent.UsageUpdate -> {
+                                    lastStep.set(ev.windowAfter(lastStep.get()))
                                     if (agent == Agent.OPENCODE) {
                                         inputTokens.addAndGet(ev.inputTokens)
                                         outputTokens.addAndGet(ev.outputTokens)
@@ -798,6 +819,7 @@ internal class UnifiedProviderRunner(
                 sessionId = capturedSessionId.get(),
                 inputTokens = inputTokens.get(),
                 outputTokens = outputTokens.get(),
+                windowTokens = lastStep.get(),
             )
         } finally {
             engines.processes.release(proc)
@@ -964,7 +986,9 @@ internal class UnifiedProviderRunner(
             .ifBlank { uiText("Boş yanıt alındı.") }
 
         val usage = responseJson["usage"].asJsonObjectOrNull()
-        val inTok = usage?.get("input_tokens").asLongOrNull() ?: 0L
+        val inTok = (usage?.get("input_tokens").asLongOrNull() ?: 0L) +
+            (usage?.get("cache_read_input_tokens").asLongOrNull() ?: 0L) +
+            (usage?.get("cache_creation_input_tokens").asLongOrNull() ?: 0L)
         val outTok = usage?.get("output_tokens").asLongOrNull() ?: 0L
         val cost = if (profile.rate(false) != null && profile.rate(true) != null && (inTok > 0L || outTok > 0L)) {
             runCatching { profile.cost(inTok, outTok) }.getOrNull()

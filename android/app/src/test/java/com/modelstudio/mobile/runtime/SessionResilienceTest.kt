@@ -26,11 +26,11 @@ class SessionResilienceTest {
     @Test fun contextKeepsRoomForReplyAndSmallerLimits() {
         assertEquals(512000L, contextLimit(0))
         assertEquals(512000L, contextLimit(1000000))
-        assertEquals(100000L, contextLimit(100000))
+        assertEquals(512000L, contextLimit(100000))
         assertFalse(shouldCompact(0, 512000, 0))
         assertFalse(shouldCompact(460799, 1, 0))
         assertTrue(shouldCompact(460800, 1, 0))
-        assertTrue(shouldCompact(80000, 16000, 100000))
+        assertFalse(shouldCompact(80000, 16000, 100000))
         assertFalse(shouldCompact(20000, 1000, 100000))
     }
 

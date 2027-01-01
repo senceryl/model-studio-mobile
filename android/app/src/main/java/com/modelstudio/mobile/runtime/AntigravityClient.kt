@@ -377,6 +377,7 @@ class AntigravityClient internal constructor(
         extraDirs: List<String> = emptyList(),
         capabilities: String = "",
         turnKey: String? = null,
+        measureAttachment: (Int) -> Unit = {},
     ): JsonElement {
         ensureAcpStarted(scope)
         val trimmedRaw = text.trim()
@@ -388,6 +389,7 @@ class AntigravityClient internal constructor(
             if (capabilities.isNotBlank()) appendLine(capabilities)
             if (files.isNotEmpty()) {
                 appendLine(uiText("[Ekli Dosyalar]"))
+                val excerpts = mutableMapOf<String, String>()
                 files.forEach { f ->
                     appendLine("- ${f.displayName} (${f.mimeType}, ${f.sizeBytes} byte) -> ${f.localPath}")
                     // For small UTF-8 text/code files, inline a clean snippet so the agent has immediate context
@@ -403,8 +405,15 @@ class AntigravityClient internal constructor(
                     if (isLikelyText && f.sizeBytes in 1..24_576L) {
                         val content = runCatching { File(f.localPath).readText(Charsets.UTF_8) }.getOrNull()
                         if (!content.isNullOrBlank()) {
+                            val previous = excerpts.putIfAbsent(content, f.localPath)
+                            if (previous != null) {
+                                appendLine("[Same content as $previous]")
+                                return@forEach
+                            }
                             appendLine("```")
-                            appendLine(content.take(12_000))
+                            val excerpt = content.take(12_000)
+                            measureAttachment(excerpt.length)
+                            appendLine(excerpt)
                             appendLine("```")
                         }
                     }

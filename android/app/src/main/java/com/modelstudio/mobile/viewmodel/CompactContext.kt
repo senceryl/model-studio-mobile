@@ -12,7 +12,7 @@ import java.util.UUID
 internal fun String.isCompactCommand() = trimStart().takeWhile { !it.isWhitespace() }.equals("/compact", true)
 
 internal const val MAX_CONTEXT = 512_000L
-internal fun contextLimit(reported: Long) = if (reported > 0) minOf(MAX_CONTEXT, reported) else MAX_CONTEXT
+internal fun contextLimit(@Suppress("UNUSED_PARAMETER") reported: Long) = MAX_CONTEXT
 
 internal fun shouldCompact(used: Long, incoming: Long, capacity: Long): Boolean {
     val limit = contextLimit(capacity)
@@ -120,7 +120,7 @@ internal class CompactContext(
         val before = store.current(ws)
         val manual = req.clean.isCompactCommand()
         val history = before.messages.beforeCurrentPrompt()
-        val tokens = maxOf(before.contextUsedTokens, history.estimateWindow())
+        val tokens = before.contextUsedTokens.takeIf { it > 0 } ?: history.estimateWindow()
         val incoming = (req.clean.length + 2L) / 3 + req.imagesToSend.size * 1024L +
             req.filesToSend.sumOf { it.sizeBytes.coerceIn(0, 1_536_000) / 3 }
         if (!manual && !shouldCompact(tokens, incoming, before.contextWindowTokens)) return req
@@ -199,14 +199,10 @@ internal class CompactContext(
                 requireNotNull(saved).messages.take(before.historyOffset) + history
             } else history
             buildString {
-                all.contextTail().filter { it.role in setOf("user", "assistant") }.forEach {
-                    appendLine(it.role + ": " + it.text)
-                    it.files.forEach { file -> appendLine(file.localPath) }
-                    it.tools.forEach { tool -> appendLine(tool.title + " " + tool.status + " " + tool.detail) }
-                }
+                appendLine(transferTranscript(all))
                 if (room != null) {
                     room.messages.forEach { appendLine(it.author + ": " + it.text) }
-                    room.board.forEach { appendLine(it.task + " " + it.status + " " + it.report) }
+                    room.board.forEach { appendLine(it.task + " " + it.status + " " + it.report.modelLog(2400)) }
                 }
             }
         }

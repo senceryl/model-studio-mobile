@@ -141,6 +141,7 @@ fun ChatScreen(
     onStopEngine: () -> Unit = {},
     onSoftReconnectEngine: () -> Unit = {},
     windowLabel: String = "0 / 512k",
+    onWindowDetails: () -> Unit = {},
     onOpenPreviewUrl: (String) -> Unit = {},
     officeDesks: List<AgentDeskItem> = emptyList(),
     officeBoardMessages: List<OfficeBoardMessage> = emptyList(),
@@ -759,7 +760,7 @@ fun ChatScreen(
             )
         }
 
-        Text(windowLabel, Modifier.padding(horizontal = 22.dp).testTag("context-window"),
+        Text(windowLabel, Modifier.clickable(onClick = onWindowDetails).padding(horizontal = 22.dp, vertical = 6.dp).testTag("context-window"),
             style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         val route = remember(inputText, state.activeProvider, state.codexModels, state.claudeModels, state.quota.models) {

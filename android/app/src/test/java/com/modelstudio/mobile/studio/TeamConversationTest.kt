@@ -37,7 +37,7 @@ class TeamConversationTest {
         val ui = IdeUiState(activeProvider=ActiveProvider.TEAM,sessionTotalTokens=90000,contextUsedTokens=82000)
         val reading = ui.contextReading(data)
         assertTrue(reading.estimated && reading.count in 1L..100L)
-        assertEquals(0L,reading.limit)
+        assertEquals(512000L,reading.limit)
         val exact = ui.copy(activeProvider=ActiveProvider.AGY).contextReading(data)
         assertFalse(exact.estimated)
         assertEquals(82000L,exact.count)
